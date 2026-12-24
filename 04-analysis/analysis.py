@@ -116,7 +116,7 @@ progress = [
     ("2020 table; same, also without Lao PDR-Cambodia", T20 - L20 - status2020[LC], required - lao_borders - lc_req, "Matched (inferred)"),
     ("Grid-to-grid 2024; the same two borders left out", T24 - L24, required - lao_borders, "Matched"),
     ("Same, also without Lao PDR-Cambodia (disputed)", T24 - L24 - base[LC], required - lao_borders - lc_req, "Matched"),
-    ("Same, Singapore link at 1,000 MW", sum(sg1000.values()) - L24, required - lao_borders, "Matched"),
+    ("Grid-to-grid 2024; two borders left out, Singapore link at 1,000 MW", sum(sg1000.values()) - L24, required - lao_borders, "Matched"),
     ("Grid-to-grid; Lao borders held at present grid-to-grid", T24, restated, "Matched (assumed)"),
     ("Combined, 2020 status table", T20, required, "Matched (inferred)"),
     ("Grid-to-grid over the cross-border scenario, all borders", T24, required, "Mismatched"),
@@ -262,7 +262,8 @@ kh_dom_combined = 100 * (nat_mw["Cambodia"] + 1796 - 1337) / kh_dom
 link_max_twh = base[LC] * HOURS / 1e6
 kh_eac_excess = (277 + 339) - (base["Thailand - Cambodia"] + base["Vietnam - Cambodia"])   # EAC against ACE line figures
 kh_noexcess_ratio = 100 * (nat_mw["Cambodia"] - kh_eac_excess) / 4372
-lao_dom_ratio_low = 100 * M0["Lao PDR"]["imp"] / (M0["Lao PDR"]["total"] * 1000 - status2020[TL] - status2020[LV])
+lao_dom_ratio_low = 100 * M0["Lao PDR"]["imp"] / (M0["Lao PDR"]["total"] * 1000 - ((status2020[TL] - base[TL]) + status2020[LV]))
+kh_dom_noexcess_ratio = 100 * (nat_mw["Cambodia"] - kh_eac_excess) / kh_dom
 # peak load, AIMS III country descriptions (earlier than the links)
 peak_ratio = {r["member_state"]: 100 * M0[r["member_state"]]["imp"] / (float(r["peak_load_gw"]) * 1000)
               for r in read("aims3_peak_load.csv")}
@@ -359,7 +360,7 @@ results = dict(
     vietnam_re_share=100 * ember["Vietnam"]["renewables"] / sum(v["renewables"] for v in ember.values()),
     lao_dom_ratio=lao_dom_ratio, lao_dedicated=lao_dedicated, kh_dom_ratio=kh_dom_ratio,
     kh_dom_combined=kh_dom_combined, link_max_twh=link_max_twh, kh_eac_excess=kh_eac_excess, kh_noexcess_ratio=kh_noexcess_ratio,
-    lao_dom_ratio_low=lao_dom_ratio_low, peak_ratio=peak_ratio,
+    lao_dom_ratio_low=lao_dom_ratio_low, kh_dom_noexcess_ratio=kh_dom_noexcess_ratio, peak_ratio=peak_ratio,
     malaysia_official_gw=sum(mw(g, "capacity_mw_end2021") for g in grids) / 1000,
     union_projects=len(set(base) | set(status2020)))
 (OUT / "results.json").write_text(json.dumps(results, indent=1))
@@ -451,7 +452,7 @@ for k, offset, color, label in (("ratio", 0.2, "#2166ac", "2024 grid-to-grid imp
     ax.bar_label(bars, fmt="%.1f", padding=2, fontsize=6.5)
 lao_i = [m["state"] for m in nat_show].index("Lao PDR")
 ax.plot(lao_dom_ratio, lao_i + 0.2, "D", color="#2166ac", markersize=5, linestyle="none",
-        label="Lao PDR, 2024, without export-only capacity")
+        label="Lao PDR, 2024, without export-only capacity (upper estimate)")
 ax.text(lao_dom_ratio + 1, lao_i + 0.2, f"{lao_dom_ratio:.1f}", va="center", fontsize=6.5)
 ax.axvline(15, color="0.3", linestyle="--", linewidth=0.8, label="EU 15 percent target")
 ax.set_yticks(range(len(nat_show)))

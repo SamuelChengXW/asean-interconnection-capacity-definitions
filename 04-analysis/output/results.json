@@ -52,7 +52,7 @@
    "Matched"
   ],
   [
-   "Same, Singapore link at 1,000 MW",
+   "Grid-to-grid 2024; two borders left out, Singapore link at 1,000 MW",
    2390.0,
    6147.0,
    38.880754839759234,
@@ -794,7 +794,8 @@
  "link_max_twh": 2.6352,
  "kh_eac_excess": 166.0,
  "kh_noexcess_ratio": 11.573650503202195,
- "lao_dom_ratio_low": 15.201301040357942,
+ "lao_dom_ratio_low": 13.195424793885392,
+ "kh_dom_noexcess_ratio": 12.931254791719908,
  "peak_ratio": {
   "Thailand": 4.045454545454546,
   "Myanmar": 0.6666666666666666,
