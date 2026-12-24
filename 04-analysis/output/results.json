@@ -651,9 +651,21 @@
  "lao_nolc_ratio_re": 9.500975031534074,
  "th_n1_ratio": 1.9040034599268796,
  "my_swk_import": 2.2916905806477947,
- "above30_nolc": [
-  "Singapore"
- ],
+ "nat_twh": {
+  "Thailand": 35.985043,
+  "Cambodia": 1.56788
+ },
+ "nat_mw": {
+  "Thailand": 6235.0,
+  "Cambodia": 672.0
+ },
+ "kh_reg_ratio": 15.387091832774367,
+ "th_reg_times": 3.0686576035420203,
+ "restated22": 7074.0,
+ "restated22_progress": 40.57110545660164,
+ "drop25": 5038.0,
+ "drop40": 8902.0,
+ "lao_gap25": 5010.0,
  "changed": [
   [
    "Lao PDR - Cambodia",

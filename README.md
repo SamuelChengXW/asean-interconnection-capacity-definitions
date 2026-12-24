@@ -25,6 +25,7 @@ redistributed here.
 | `link_dates_2024.csv` | Commercial operation years of the lines that differ between the 2020 and 2024 tables | Same, project profile pages |
 | `transitionzero_2024_existing.csv` | Existing capacity by interconnector | [TransitionZero, From Vision to Voltage (2024)](https://blog.transitionzero.org/hubfs/Analysis/TZ-APG%20-%20From%20Vision%20to%20Voltage%20-%20Report.pdf), p. 12 |
 | `irena_offgrid_2020_2024.csv` | Off-grid renewable and solar capacity, subtracted from the totals | IRENA, Renewable Capacity Statistics 2025, off-grid tables |
+| `national_imports_2024.csv` | Imports and import capacity from national sources | [Thailand EPPO electricity statistics](https://www.eppo.go.th/energy-statistics/electricity-statistic/); Electricity Authority of Cambodia, Salient Features until December 2024 |
 | `aims3_2020_existing.csv` | Official status, September 2020 | [ACE, AIMS III Phase 1 and 2 Summary Report](https://aseanenergy.org/publications/asean-interconnection-masterplan-study-aims-iii-report), Table 3-16, p. 73 |
 | `aims3_2040_re_target.csv` | ASEAN RE target scenario, 2040 | Same table |
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
