@@ -104,9 +104,9 @@
    "grid": "Peninsular Malaysia",
    "mw": 905.0,
    "mw_up": 1380.0,
-   "installed": 29410.0,
-   "r_inst": 3.0771846310778646,
-   "r_inst_up": 4.692281536892214,
+   "installed": 29201.7,
+   "r_inst": 3.099134639421677,
+   "r_inst_up": 4.72575226784742,
    "peak": 19183.0,
    "r_peak": 4.717718813532816,
    "r_peak_up": 7.19386957201689
@@ -115,9 +115,9 @@
    "grid": "Sarawak",
    "mw": 230.0,
    "mw_up": 230.0,
-   "installed": 6146.8,
-   "r_inst": 3.741784343072818,
-   "r_inst_up": 3.741784343072818,
+   "installed": 6071.1,
+   "r_inst": 3.7884403155935495,
+   "r_inst_up": 3.7884403155935495,
    "peak": 4365.0,
    "r_peak": 5.2691867124856815,
    "r_peak_up": 5.2691867124856815
@@ -126,7 +126,7 @@
    "grid": "Sabah",
    "mw": 0,
    "mw_up": 0,
-   "installed": 1865.5,
+   "installed": 1616.3,
    "r_inst": 0.0,
    "r_inst_up": 0.0,
    "peak": 1029.0,
@@ -174,7 +174,8 @@
    "max_twh": 11.72664,
    "max_twh20": 52.326288,
    "ratio_ace": 2.3954781984568454,
-   "ratio_re_ace": 9.837998882750915
+   "ratio_re_ace": 9.837998882750915,
+   "cov_held": 60.84452975047984
   },
   {
    "state": "Lao PDR",
@@ -215,7 +216,8 @@
    "max_twh": 11.28744,
    "max_twh20": 54.15336,
    "ratio_ace": 7.802287581699346,
-   "ratio_re_ace": 12.405869859046147
+   "ratio_re_ace": 12.405869859046147,
+   "cov_held": 82.00382897255903
   },
   {
    "state": "Malaysia",
@@ -256,7 +258,8 @@
    "max_twh": 9.96984,
    "max_twh20": 9.26712,
    "ratio_ace": 2.7969443075406604,
-   "ratio_re_ace": 9.710814510609172
+   "ratio_re_ace": 9.710814510609172,
+   "cov_held": 36.68390433096315
   },
   {
    "state": "Cambodia",
@@ -297,7 +300,8 @@
    "max_twh": 6.588,
    "max_twh20": 5.53392,
    "ratio_ace": 16.62971175166297,
-   "ratio_re_ace": 0.0
+   "ratio_re_ace": 0.0,
+   "cov_held": 76.14213197969544
   },
   {
    "state": "Singapore",
@@ -338,7 +342,8 @@
    "max_twh": 4.6116,
    "max_twh20": 4.6116,
    "ratio_ace": 4.396984924623116,
-   "ratio_re_ace": 33.74035989717223
+   "ratio_re_ace": 33.74035989717223,
+   "cov_held": 27.733755942947703
   },
   {
    "state": "Indonesia",
@@ -379,7 +384,8 @@
    "max_twh": 2.02032,
    "max_twh20": 2.02032,
    "ratio_ace": 0.22851465474416294,
-   "ratio_re_ace": 1.660290189850574
+   "ratio_re_ace": 1.660290189850574,
+   "cov_held": 10.008703220191471
   },
   {
    "state": "Vietnam",
@@ -420,7 +426,8 @@
    "max_twh": 0.0,
    "max_twh20": 6.482592,
    "ratio_ace": 0.0,
-   "ratio_re_ace": 0.42155850178108467
+   "ratio_re_ace": 0.42155850178108467,
+   "cov_held": 60.97560975609756
   },
   {
    "state": "Myanmar",
@@ -461,7 +468,8 @@
    "max_twh": 0.26352,
    "max_twh20": 0.0,
    "ratio_ace": 0.4601226993865031,
-   "ratio_re_ace": 0.0
+   "ratio_re_ace": 0.0,
+   "cov_held": 2.4489795918367347
   },
   {
    "state": "Brunei",
@@ -502,7 +510,8 @@
    "max_twh": 0.0,
    "max_twh20": 0.0,
    "ratio_ace": 0.0,
-   "ratio_re_ace": 0.0
+   "ratio_re_ace": 0.0,
+   "cov_held": 0.0
   },
   {
    "state": "Philippines",
@@ -543,7 +552,8 @@
    "max_twh": 0.0,
    "max_twh20": 0.0,
    "ratio_ace": 0.0,
-   "ratio_re_ace": 0.0
+   "ratio_re_ace": 0.0,
+   "cov_held": 0.0
   }
  ],
  "steps": [
@@ -777,6 +787,19 @@
  ],
  "new_share_lc": 2.9802842732691426,
  "vietnam_re_share": 45.810096941061644,
+ "lao_dom_ratio": 16.5386379816835,
+ "lao_dedicated": 6473.0,
+ "kh_dom_ratio": 17.173524150268335,
+ "kh_dom_combined": 28.903654485049834,
+ "link_max_twh": 2.6352,
+ "peak_ratio": {
+  "Thailand": 4.045454545454546,
+  "Myanmar": 0.6666666666666666,
+  "Lao PDR": 59.6875,
+  "Cambodia": 50.0,
+  "Singapore": 6.907894736842105,
+  "Brunei": 0.0
+ },
  "malaysia_official_gw": 37.4223,
  "union_projects": 9
 }

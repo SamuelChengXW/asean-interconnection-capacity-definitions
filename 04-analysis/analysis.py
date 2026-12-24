@@ -248,11 +248,27 @@ map_other = sum(mw(r, "existing_mw") for r in tz if r["connection"] != TL)   # s
 map_clean = sum(mw(r, "existing_mw") for r in tz if r["scope"] == "cross-border" and r["lao_generation_route"] == "no")
 assert tz_total == 8647 and map_other == 3220
 
+# Lao borders held at present grid-to-grid on both sides of the member-state comparison
+held = by_state({k: v for k, v in base.items() if k in (TL, LV)})
+for m in members:
+    m["cov_held"] = 100 * m["mw24"] / (m["required_matched"] + held.get(m["state"], 0.0))
+# Lao PDR without export-only lines: ACE's Thailand figure and the 2020 Vietnam entry stand in for plant capacity
+lao_dedicated = 5935 + status2020[LV]
+lao_dom_ratio = 100 * M0["Lao PDR"]["imp"] / (M0["Lao PDR"]["total"] * 1000 - lao_dedicated)
+# Cambodia without the hydropower that the regulator counts and IRENA does not
+kh_dom = 4372 - (1796 - 1337)
+kh_dom_ratio = 100 * nat_mw["Cambodia"] / kh_dom
+kh_dom_combined = 100 * (nat_mw["Cambodia"] + 1796 - 1337) / kh_dom
+link_max_twh = base[LC] * HOURS / 1e6
+# peak load, AIMS III country descriptions (earlier than the links)
+peak_ratio = {r["member_state"]: 100 * M0[r["member_state"]]["imp"] / (float(r["peak_load_gw"]) * 1000)
+              for r in read("aims3_peak_load.csv")}
+
 # ------------------------------------------------ 3. Malaysia's three unconnected grids
 GRID_LINKS = {"Peninsular Malaysia": (SG, TH), "Sarawak": ("Sarawak - West Kalimantan",), "Sabah": ()}
 grid_rows = []
 for g in grids:
-    name, inst, peak = g["grid"], mw(g, "capacity_mw_end2021"), mw(g, "max_demand_mw_2022")
+    name, inst, peak = g["grid"], mw(g, "capacity_mw_end2021") - mw(g, "selfgen_mw_end2021"), mw(g, "max_demand_mw_2022")
     c, c1 = sum(base[x] for x in GRID_LINKS[name]), sum(sg1000[x] for x in GRID_LINKS[name])
     grid_rows.append(dict(grid=name, mw=c, mw_up=c1, installed=inst,
                           r_inst=100 * c / inst, r_inst_up=100 * c1 / inst,
@@ -338,6 +354,8 @@ results = dict(
     kh_gap=kh_gap, above15_ace=above15_ace, above30_ace=above30_ace,
     new_share_lc=100 * (new_mw + 100) / (additions_needed + 100),     # if the Lao PDR-Cambodia step were new
     vietnam_re_share=100 * ember["Vietnam"]["renewables"] / sum(v["renewables"] for v in ember.values()),
+    lao_dom_ratio=lao_dom_ratio, lao_dedicated=lao_dedicated, kh_dom_ratio=kh_dom_ratio,
+    kh_dom_combined=kh_dom_combined, link_max_twh=link_max_twh, peak_ratio=peak_ratio,
     malaysia_official_gw=sum(mw(g, "capacity_mw_end2021") for g in grids) / 1000,
     union_projects=len(set(base) | set(status2020)))
 (OUT / "results.json").write_text(json.dumps(results, indent=1))
@@ -382,11 +400,12 @@ table("table_progress.tex", "p{6.6cm}rrrp{2.6cm}",
       ["Existing capacity counted", "Existing MW", "Scenario MW, 2025", "Progress (%)", "Comparison"],
       [[n, f"{v:,.0f}", f"{d:,.0f}", f"{100 * v / d:.1f}", c] for n, v, d, c in progress])
 
-table("table_coverage.tex", "p{2.3cm}p{3.0cm}p{1.8cm}p{2.0cm}p{2.0cm}p{2.0cm}",
+table("table_coverage.tex", "p{2.1cm}p{2.6cm}p{1.5cm}p{1.8cm}p{1.8cm}p{2.0cm}p{1.8cm}",
       ["Member state", "2024 grid-to-grid / scenario MW", "2024 (%)", "2024, SG 1,000 (%)", "2020, same borders (%)",
-       "Combined 2020 (%)"],
+       "Combined 2020 (%)", "2024, Lao borders held, all borders (%)"],
       [[m["state"], f"{m['matched']:,.0f} / {m['required_matched']:,.0f}", f"{m['cov_m']:.1f}", f"{m['cov_m_up']:.1f}",
-        f"{m['cov_m20']:.1f}", f"{m['cov20']:.1f}"] for m in members])
+        f"{m['cov_m20']:.1f}", f"{m['cov20']:.1f}",
+        f"{m['cov_held']:.1f}"] for m in members])
 
 trade_states = ["Thailand", "Lao PDR", "Vietnam", "Cambodia", "Malaysia", "Indonesia", "Myanmar", "Singapore"]
 M = {m["state"]: m for m in members}
@@ -416,17 +435,38 @@ table("table_template.tex", "p{1.9cm}p{1.1cm}p{1.6cm}p{1.75cm}p{1.2cm}p{0.95cm}p
        ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "System mix", "230", "Contractual export ceiling", "Existing, 2015", "ACE Sep 2024"],
        ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "ACE Sep 2024"],
        ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Not stated", "Into Thailand", "Not stated", "about 5,935", "Not stated", "Existing", "ACE Sep 2024; direction AIMS III 2021"],
-       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "Not stated", f"{base[LC]:,.0f}", "Maximum capacity", "Existing, 2019", "ACE Sep 2024; AIMS III 2021"],
+       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix", f"{base[LC]:,.0f}", "Maximum capacity", "Existing, 2019", "ACE Sep 2024; AIMS III 2021"],
        ["Sabah (no link)", "Cross-border", "-", "-", "-", "-", "0", "-", "None existing", "ACE Sep 2024"]])
 
-# ------------------------------------------------ Figure 1: every member state's regional share under three rules
+# ------------------------------------------------ Figure 1: import links relative to installed capacity
+nat_show = sorted([m for m in members if m["mw24"] or m["mw20"]], key=lambda m: max(m["ratio"], m["ratio20"]))
+fig, ax = plt.subplots(figsize=(6.3, 3.4))
+for k, offset, color, label in (("ratio", 0.2, "#2166ac", "2024 grid-to-grid import links"),
+                                ("ratio20", -0.2, "#b2182b", "2020 status table, all categories, either direction")):
+    bars = ax.barh([i + offset for i in range(len(nat_show))], [m[k] for m in nat_show], height=0.38, color=color, label=label)
+    ax.bar_label(bars, fmt="%.1f", padding=2, fontsize=6.5)
+lao_i = [m["state"] for m in nat_show].index("Lao PDR")
+ax.plot(lao_dom_ratio, lao_i + 0.2, "D", color="#2166ac", markersize=5, linestyle="none",
+        label="Lao PDR, 2024, without export-only capacity")
+ax.axvline(15, color="0.3", linestyle="--", linewidth=0.8, label="EU 15 percent target")
+ax.set_yticks(range(len(nat_show)))
+ax.set_yticklabels([m["state"] for m in nat_show], fontsize=8)
+ax.set_xlabel("Capacity relative to installed generation capacity (%)", fontsize=8)
+ax.tick_params(axis="x", labelsize=8)
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(fontsize=7, frameon=False, loc="lower right")
+fig.tight_layout()
+fig.savefig(FIG / "fig_national_ratios.pdf", bbox_inches="tight")
+fig.savefig(FIG / "fig_national_ratios.png", dpi=400, bbox_inches="tight")
+
+# ------------------------------------------------ Figure 2: every member state's regional share under three rules
 show = sorted([m for m in members if m["mw24"] or m["mw20"]], key=lambda m: m["e24"])
 fig, ax = plt.subplots(figsize=(6.3, 3.6))
 for k, offset, color, label in (("e24", 0.27, "#2166ac", "2024 grid-to-grid table"),
                                 ("ex", 0.0, "#92c5de", "2024, energy-exchange links only"),
                                 ("e20", -0.27, "#b2182b", "2020 status table (all categories)")):
     bars = ax.barh([i + offset for i in range(len(show))], [m[k] for m in show], height=0.27, color=color, label=label)
-    ax.bar_label(bars, fmt="%.0f", padding=2, fontsize=6.5)
+    ax.bar_label(bars, fmt="%.1f", padding=2, fontsize=6.5)
 ax.set_yticks(range(len(show)))
 ax.set_yticklabels([m["state"] for m in show], fontsize=8)
 ax.set_xlabel("Share of regional existing capacity, endpoint credit (%)", fontsize=8)
@@ -437,7 +477,7 @@ fig.tight_layout()
 fig.savefig(FIG / "fig_state_shares.pdf", bbox_inches="tight")
 fig.savefig(FIG / "fig_state_shares.png", dpi=400, bbox_inches="tight")
 
-for k in ("kh_gap", "above15_ace", "above30_ace", "new_share_lc", "nat_twh", "nat_mw", "kh_reg_ratio", "th_reg_times", "restated22", "restated22_progress", "drop25", "drop40", "lao_gap25", "kh_nolc", "lao_nolc_ratio_re", "th_n1_ratio", "my_swk_import", "changed", "new_share", "new_share_sg", "additions_needed", "above15_ember", "th_n1_twh", "tz_total", "tz_cross", "map_clean", "converter_share", "vietnam_re_share", "malaysia_official_gw", "required", "progress", "cross2040", "cross2040_matched", "cov2040", "above30", "above30x", "above15", "grids", "steps", "comparisons", "combined_growth",
+for k in ("lao_dom_ratio", "lao_dedicated", "kh_dom_ratio", "kh_dom_combined", "link_max_twh", "peak_ratio", "kh_gap", "above15_ace", "above30_ace", "new_share_lc", "nat_twh", "nat_mw", "kh_reg_ratio", "th_reg_times", "restated22", "restated22_progress", "drop25", "drop40", "lao_gap25", "kh_nolc", "lao_nolc_ratio_re", "th_n1_ratio", "my_swk_import", "changed", "new_share", "new_share_sg", "additions_needed", "above15_ember", "th_n1_twh", "tz_total", "tz_cross", "map_clean", "converter_share", "vietnam_re_share", "malaysia_official_gw", "required", "progress", "cross2040", "cross2040_matched", "cov2040", "above30", "above30x", "above15", "grids", "steps", "comparisons", "combined_growth",
           "gentie_growth", "gentie_growth_mw", "combined_growth_mw"):
     print(k, results[k])
 for m in members:
