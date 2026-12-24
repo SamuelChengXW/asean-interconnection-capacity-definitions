@@ -1,0 +1,7 @@
+year,series,hydro_twh,imports_twh,generation_twh,source
+2023,EAC,7.33341,0.88455,15.91981,"EAC Salient Features 2024, Table 1.2"
+2024,EAC,7.31223,1.56788,17.85136,"EAC Salient Features 2024, Table 1.2"
+2023,Ember,4.84,3.37,13.60,"Ember yearly electricity data (imports are net)"
+2024,Ember,4.37,4.52,15.48,"Ember yearly electricity data (imports are net)"
+2023,ACE,,,15.9,"ACE Statistical Yearbook 2026, Table 5.7"
+2024,ACE,,,18.3,"ACE Statistical Yearbook 2026, Table 5.7"
