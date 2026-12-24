@@ -3,6 +3,7 @@
 Run from anywhere:  python analysis.py
 Inputs:  ../03-data/raw/*.csv   Outputs: output/, ../figures/
 """
+import statistics
 import csv
 import json
 from pathlib import Path
@@ -300,6 +301,10 @@ comparisons = [
     ("APAEC 2026-2030", "Combined", m_base, totals["apaec"], "Mismatched"),
 ]
 
+# effect of the total alone (Malaysia's MW held at the 2024 table), and the median 2024 share
+total_only = {k: 100 * m_base / totals[k] - 100 * m_base / T24 for k in ("profiles_map", "apaec")}
+median24 = statistics.median(m["e24"] for m in members if m["mw24"] or m["mw20"])
+
 # ------------------------------------------------ 5. source-table checks
 PRINTED = [("Existing", "existing_mw", "existing_mw", 2870, 2870),
            ("Ongoing (up to 2024)", "ongoing_to_2024_mw_low", "ongoing_to_2024_mw_high", 555, 575),
@@ -356,6 +361,7 @@ results = dict(
     above15_ember=above15_ember, th_n1_twh=th_n1_twh, tz_total=tz_total, tz_cross=tz_cross, map_clean=map_clean,
     converter_share=100 * 300 / m_base,
     kh_gap=kh_gap, above15_ace=above15_ace, above30_ace=above30_ace,
+    total_only=total_only, median24=median24,
     new_share_lc=100 * (new_mw + 100) / (additions_needed + 100),     # if the Lao PDR-Cambodia step were new
     vietnam_re_share=100 * ember["Vietnam"]["renewables"] / sum(v["renewables"] for v in ember.values()),
     lao_dom_ratio=lao_dom_ratio, lao_dedicated=lao_dedicated, kh_dom_ratio=kh_dom_ratio,
@@ -386,16 +392,16 @@ table("table_totals.tex", "p{5.6cm}rp{3.6cm}p{3.2cm}r",
 
 p = {r["connection"]: r for r in projects}
 link_rows = []
-for name, note in [
-        (SG, "Exchange. Second 525 also ongoing in 2020; EMA and Updates 2025: about 1,000"),
-        (TH, "Exchange. 300 HVDC (2002; converters expected to expire 2027) and 80 HVAC (1980)"),
-        ("Sarawak - West Kalimantan", "Labelled exchange; export of up to 230 (2015)")]:
+for name, arrangement, status, source in [
+        (SG, "Exchange", "Existing. Second 525: ongoing (2020 and 2024 tables), planned HVDC (2024 profile page), about 1,000 in total (EMA, Updates 2025)", "ACE 2021, 2024, 2025; EMA 2022"),
+        (TH, "Exchange", "Existing: 300 HVDC (2002; converters expected to expire 2027) and 80 HVAC (1980)", "ACE 2021, 2024"),
+        ("Sarawak - West Kalimantan", "Labelled exchange", "Existing (2015); described as export of up to 230", "ACE 2021, 2024")]:
     link_rows.append([name, f"{status2020[name]:,.0f}", f"{base[name]:,.0f}",
                       f"{mw(p[name], 'ongoing_to_2024_mw_low'):,.0f}" if p[name]["ongoing_to_2024_mw_low"] else "-",
-                      note])
-link_rows.append(["Total", f"{m_2020:,.0f}", f"{m_base:,.0f}", f"{m_up - m_base:,.0f}", "-"])
-table("table_links.tex", "p{3.8cm}rrrp{6.0cm}",
-      ["Link", "2020 (AIMS III)", "2024 (ACE)", "Ongoing (ACE)", "Arrangement and status"],
+                      arrangement, status, source])
+link_rows.append(["Total", f"{m_2020:,.0f}", f"{m_base:,.0f}", f"{m_up - m_base:,.0f}", "-", "-", "-"])
+table("table_links.tex", "p{2.4cm}p{1.3cm}p{1.3cm}p{1.3cm}p{1.75cm}p{4.3cm}p{1.8cm}",
+      ["Link", "2020 (AIMS III)", "2024 existing (ACE)", "2024 ongoing (ACE)", "Arrangement", "Status", "Source"],
       link_rows)
 
 table("table_reconcile.tex", "p{2.6cm}rrp{1.9cm}",

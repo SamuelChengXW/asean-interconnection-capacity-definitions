@@ -785,6 +785,11 @@
  "above30_ace": [
   "Singapore"
  ],
+ "total_only": {
+  "profiles_map": -24.806778587266393,
+  "apaec": -28.419587347133977
+ },
+ "median24": 22.21254355400697,
  "new_share_lc": 2.9802842732691426,
  "vietnam_re_share": 45.810096941061644,
  "lao_dom_ratio": 16.5386379816835,
