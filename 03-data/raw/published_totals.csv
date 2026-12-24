@@ -1,7 +1,7 @@
 key,total_mw,source,as_of,category,operational_projects,note
 profiles_table,2870,"ACE Project Profiles, Table 1",Sep 2024,grid-to-grid,8,Sum of the Existing column
-updates_g2g,2800,ACE APG Updates 2025,2024,grid-to-grid,8,Published rounded as 2.8 GW
+updates_g2g,2800,ACE APG Updates 2025 (restates row 1),2024,grid-to-grid,8,Cites the 2024 Project Profiles; 2870 MW printed as 2.8 GW
 updates_gentie,7500,ACE APG Updates 2025,2024,generation-to-grid,,Published rounded as 7.5 GW
-aims3_status,7650,"AIMS III summary report, Table 3-16",Sep 2020,combined (inferred),8,Basis not labelled in the source
+aims3_status,7650,"AIMS III summary report, Table 3-16",Sep 2020 (rev. Aug 2021),combined (inferred),8,Basis not labelled in the source
 profiles_map,7700,"ACE Project Profiles, Figure 1 map note",AIMS III 2022 scenario,combined,,"5,914 MW of the 7,700 MW is generation-to-grid; also quoted by CSIS (March 2026) with 9 projects"
 apaec,10200,APAEC 2026-2030,2025,combined,9,Published rounded as 10.2 GW
