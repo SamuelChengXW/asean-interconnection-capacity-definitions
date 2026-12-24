@@ -1,0 +1,11 @@
+connection,existing_mw,scope,lao_generation_route
+Peninsular Malaysia - Singapore,1050,cross-border,no
+Thailand - Peninsular Malaysia,300,cross-border,no
+Sarawak - West Kalimantan,230,cross-border,no
+Sarawak - Sabah,100,domestic,no
+Thailand - Lao PDR,5427,cross-border,yes
+Lao PDR - Vietnam,570,cross-border,yes
+Vietnam - Cambodia,400,cross-border,no
+Lao PDR - Cambodia,300,cross-border,yes
+Thailand - Cambodia,240,cross-border,no
+Lao PDR - Myanmar,30,cross-border,no

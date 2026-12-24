@@ -22,10 +22,12 @@ redistributed here.
 |---|---|---|
 | `apg_aims3_projects.csv` | Project table (MW) | [ACE/HAPUA, APG Interconnections Project Profiles, data as of 26 Sep 2024](https://aseanenergy.org/publications/asean-power-grid-interconnections-project-profiles), Table 1 |
 | `link_arrangements.csv` | Energy exchange or power purchase, existing links | Same, project profile pages (PDF page numbers in file) |
+| `link_dates_2024.csv` | Commercial operation years of the lines that differ between the 2020 and 2024 tables | Same, project profile pages |
+| `transitionzero_2024_existing.csv` | Existing capacity by interconnector | [TransitionZero, From Vision to Voltage (2024)](https://blog.transitionzero.org/hubfs/Analysis/TZ-APG%20-%20From%20Vision%20to%20Voltage%20-%20Report.pdf), p. 12 |
 | `aims3_2020_existing.csv` | Official status, September 2020 | [ACE, AIMS III Phase 1 and 2 Summary Report](https://aseanenergy.org/publications/asean-interconnection-masterplan-study-aims-iii-report), Table 3-16, p. 73 |
 | `aims3_2040_re_target.csv` | ASEAN RE target scenario, 2040 | Same table |
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
-| `malaysia_grids_2024.csv` | Malaysia's three grids: installed capacity (Dec 2024) | [Bernama, 12 Dec 2024](https://bernama.com/en/news.php?id=2373239) |
+| `malaysia_grids_2024.csv` | Malaysia's three grids: generation capacity (Dec 2024) | [Bernama, 12 Dec 2024](https://bernama.com/en/news.php?id=2373239) |
 | `published_totals.csv` | Regional totals | The two documents above, [ASEAN Power Grid Updates 2025](https://aseanenergy.org/publications/asean-power-grid-updates-2025) and [APAEC 2026-2030](https://aseanenergy.org/publications/asean-plan-of-action-for-energy-cooperation-apaec-2026-2030) |
 | `ember_2020_2024.csv` | Fossil and nuclear capacity (total less renewables) and net imports | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24 |
 | `irena_2020_2024.csv` | Renewable, solar and wind capacity, 2020 and 2024 | [IRENA, Renewable Capacity Statistics 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Mar/IRENA_DAT_RE_Capacity_Statistics_2025.pdf) |
