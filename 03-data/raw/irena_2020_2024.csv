@@ -1,0 +1,21 @@
+member_state,year,renewables_mw,solar_mw,wind_mw
+Brunei,2020,1,1,0
+Brunei,2024,5,5,0
+Cambodia,2020,1731,333,0
+Cambodia,2024,2288,878,0
+Indonesia,2020,10465,166,154
+Indonesia,2024,14295,815,152
+Lao PDR,2020,8185,44,0
+Lao PDR,2024,10370,58,0
+Malaysia,2020,8563,1483,0
+Malaysia,2024,9471,2306,0
+Myanmar,2020,3413,84,0
+Myanmar,2024,3544,216,0
+Philippines,2020,7082,1089,443
+Philippines,2024,9300,2971,443
+Singapore,2020,494,331,0
+Singapore,2024,1374,1157,0
+Thailand,2020,11844,2985,1507
+Thailand,2024,12604,3384,1544
+Vietnam,2020,38386,16661,518
+Vietnam,2024,49015,18667,6185

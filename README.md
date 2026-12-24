@@ -25,11 +25,10 @@ redistributed here.
 | `aims3_2020_existing.csv` | Official status, September 2020 | [ACE, AIMS III Phase 1 and 2 Summary Report](https://aseanenergy.org/publications/asean-interconnection-masterplan-study-aims-iii-report), Table 3-16, p. 73 |
 | `aims3_2040_re_target.csv` | ASEAN RE target scenario, 2040 | Same table |
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
-| `malaysia_grids_2024.csv` | Malaysia's three grids: installed capacity (Dec 2024), peak load | [Bernama, 12 Dec 2024](https://bernama.com/en/news.php?id=2373239); peaks from the AIMS III report, p. 60 |
+| `malaysia_grids_2024.csv` | Malaysia's three grids: installed capacity (Dec 2024) | [Bernama, 12 Dec 2024](https://bernama.com/en/news.php?id=2373239) |
 | `published_totals.csv` | Regional totals | The two documents above, [ASEAN Power Grid Updates 2025](https://aseanenergy.org/publications/asean-power-grid-updates-2025) and [APAEC 2026-2030](https://aseanenergy.org/publications/asean-plan-of-action-for-energy-cooperation-apaec-2026-2030) |
-| `ember_2020_2024.csv` | Installed, renewable, solar and wind capacity and net imports, 2020 and 2024 | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24 |
-| `irena_geothermal.csv` | Geothermal capacity, Indonesia and Philippines | [IRENA, Renewable Capacity Statistics 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Mar/IRENA_DAT_RE_Capacity_Statistics_2025.pdf), p. 45 |
-| `aims3_peaks.csv` | Peak loads recorded in AIMS III | AIMS III summary report, pp. 58-61 |
+| `ember_2020_2024.csv` | Fossil and nuclear capacity (total less renewables) and net imports | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24 |
+| `irena_2020_2024.csv` | Renewable, solar and wind capacity, 2020 and 2024 | [IRENA, Renewable Capacity Statistics 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Mar/IRENA_DAT_RE_Capacity_Statistics_2025.pdf) |
 
 ## Licence
 

@@ -32,20 +32,20 @@ def mw(row, key):
 projects = read("apg_aims3_projects.csv")
 aims = read("aims3_2020_existing.csv")
 totals = {r["key"]: float(r["total_mw"]) for r in read("published_totals.csv")}
-geo = {(r["member_state"], r["year"]): float(r["geothermal_mw"]) for r in read("irena_geothermal.csv")}
-peaks = {r["member_state"]: float(r["peak_gw"]) * 1000 for r in read("aims3_peaks.csv")}
+# Renewable capacity: IRENA. Fossil and nuclear capacity and net imports: Ember. (Ember's renewable
+# capacity omits most geothermal and understates Singapore's bioenergy, so it is not used.)
+em = {(r["member_state"], r["year"]): r for r in read("ember_2020_2024.csv")}
 ember, ember20, netimp = {}, {}, {}
-for r in read("ember_2020_2024.csv"):
+for r in read("irena_2020_2024.csv"):
     m, y = r["member_state"], r["year"]
-    v = {k: float(r[k + "_gw"]) * 1000 for k in ("total", "renewables", "solar_wind", "other_renewables", "hydro")}
-    if (m, y) in geo:  # Ember omits most geothermal capacity: replace its "other renewables" with IRENA
-        add = geo[m, y] - v["other_renewables"]
-        v["total"] += add
-        v["renewables"] += add
+    ren = float(r["renewables_mw"])
+    other = (float(em[m, y]["total_gw"]) - float(em[m, y]["renewables_gw"])) * 1000
+    v = dict(total=other + ren, renewables=ren, solar_wind=float(r["solar_mw"]) + float(r["wind_mw"]))
     if y == "2024":
-        ember[m], netimp[m] = v, float(r["net_imports_twh"])
+        ember[m], netimp[m] = v, float(em[m, y]["net_imports_twh"])
     else:
         ember20[m] = v
+HOURS = 8784  # 2024 was a leap year
 arrangement = read("link_arrangements.csv")
 grids = read("malaysia_grids_2024.csv")
 req25 = read("aims3_2025_re_target.csv")
@@ -58,6 +58,7 @@ STATE = {"Peninsular Malaysia": "Malaysia", "Sarawak": "Malaysia", "Sabah": "Mal
          "Myanmar": "Myanmar", "Brunei": "Brunei", "Philippines": "Philippines"}
 SG, TH, TL, LV = ("Peninsular Malaysia - Singapore", "Thailand - Peninsular Malaysia",
                   "Thailand - Lao PDR", "Lao PDR - Vietnam")
+LC = "Lao PDR - Cambodia"
 
 
 def links(rows, key):
@@ -104,8 +105,12 @@ assert sum(mw(r, "mw") for r in req25) == 20284 and required == 12112
 lao_borders = sum(mw(r, "mw") for r in cross if r["no"] in ("9", "10"))
 L24 = base[TL] + base.get(LV, 0)                          # grid-to-grid existing on the two Lao borders
 restated = required - lao_borders + L24                   # scenario with those borders held at today's grid-to-grid
+lc_req = sum(mw(r, "mw") for r in cross if r["no"] == "13")
+L20 = status2020[TL] + status2020[LV]
 progress = [
-    ("Grid-to-grid; the two Lao PDR borders left out", T24 - L24, required - lao_borders, "Matched"),
+    ("2020 table; the two Lao PDR borders left out", T20 - L20, required - lao_borders, "Matched (inferred)"),
+    ("Grid-to-grid 2024; the same two borders left out", T24 - L24, required - lao_borders, "Matched"),
+    ("Same, also without Lao PDR-Cambodia (disputed)", T24 - L24 - base[LC], required - lao_borders - lc_req, "Matched"),
     ("Same, Singapore link at 1,000 MW", sum(sg1000.values()) - L24, required - lao_borders, "Matched"),
     ("Grid-to-grid; Lao borders held at present grid-to-grid", T24, restated, "Matched (assumed)"),
     ("Combined, 2020 status table", T20, required, "Matched (inferred)"),
@@ -133,31 +138,31 @@ R2040m = R2040 - cross2040["9"] - cross2040["10"]
 # ------------------------------------------------ 2. national adequacy, all ten member states
 s24, s20, sup, sx = by_state(base), by_state(status2020), by_state(sg1000), by_state(exchange)
 states = sorted(ember, key=lambda s: (-s24.get(s, 0), s))
+state20x = by_state({k: v for k, v in status2020.items() if k not in (TL, LV)})
+no_lc = by_state({k: v for k, v in base.items() if k not in (TL, LV, LC)})
+req_no_lc = state_sum([r for r in cross if r["no"] not in ("9", "10", "13")])
 members = []
 for s in states:
     a, u, c, x = s24.get(s, 0.0), sup.get(s, 0.0), s20.get(s, 0.0), sx.get(s, 0.0)
-    e, p = ember[s], peaks.get(s)
+    e = ember[s]
     am, um, rm = base_matched.get(s, 0.0), sg_matched.get(s, 0.0), req_matched.get(s, 0.0)
     members.append(dict(
         state=s, mw24=a, mwsg=u, mw20=c, mwx=x, required=req_state.get(s, 0.0),
         matched=am, required_matched=rm, cov_m=100 * am / rm, cov_m_up=100 * um / rm,
+        cov_m20=100 * state20x.get(s, 0.0) / rm, cov_nolc=100 * no_lc.get(s, 0.0) / req_no_lc[s],
         e24=100 * a / T24, h24=50 * a / T24, ex=100 * x / sum(exchange.values()), e20=100 * c / T20,
         total=e["total"] / 1000, renewables=e["renewables"] / 1000, solar_wind=e["solar_wind"] / 1000,
-        peak=p / 1000 if p else None,
-        ratio=100 * a / e["total"], ratio_up=100 * u / e["total"],
+        ratio=100 * a / e["total"], ratio_up=100 * u / e["total"], ratio20=100 * c / ember20[s]["total"],
         ratio_re=100 * a / e["renewables"], ratio_re_up=100 * u / e["renewables"],
-        ratio20_re=100 * c / ember20[s]["renewables"] if ember20[s]["renewables"] else None,
-        ratio_vre=100 * a / e["solar_wind"], ratio_vre_up=100 * u / e["solar_wind"],
-        ratio_peak=100 * a / p if p else None, ratio_peak_up=100 * u / p if p else None,
-        ratio20_peak=100 * c / p if p else None,
-        cov=100 * a / req_state[s], cov_up=100 * u / req_state[s], cov20=100 * c / req_state[s],
-        net_imports=netimp[s], max_twh=a * 8760 / 1e6, max_twh20=c * 8760 / 1e6,
-        max_twh_up=u * 8760 / 1e6))
-THRESHOLD = 30  # EC Expert Group (2017): nominal capacity / installed renewable capacity, and / peak load
-above24 = [m["state"] for m in members if m["ratio_re"] >= THRESHOLD]
-above20 = [m["state"] for m in members if m["ratio20_re"] and m["ratio20_re"] >= THRESHOLD]
-both24 = [m["state"] for m in members if m["peak"] and min(m["ratio_re"], m["ratio_peak"]) >= THRESHOLD]
-both20 = [m["state"] for m in members if m["peak"] and m["ratio20_re"] and min(m["ratio20_re"], m["ratio20_peak"]) >= THRESHOLD]
+        ratio_re_x=100 * x / e["renewables"],
+        ratio20_re=100 * c / ember20[s]["renewables"],
+        ratio_vre=100 * a / e["solar_wind"],
+        cov=100 * a / req_state[s], cov20=100 * c / req_state[s],
+        net_imports=netimp[s], max_twh=a * HOURS / 1e6, max_twh20=c * HOURS / 1e6))
+# EC expert group: 30% of renewable capacity (export potential). EU 2030 target: 15% of installed capacity.
+above30 = [m["state"] for m in members if m["ratio_re"] >= 30]
+above30x = [m["state"] for m in members if m["ratio_re_x"] >= 30]
+above15 = [m["state"] for m in members if m["ratio"] >= 15]
 
 # ------------------------------------------------ 3. Malaysia's three unconnected grids
 GRID_LINKS = {"Peninsular Malaysia": (SG, TH), "Sarawak": ("Sarawak - West Kalimantan",), "Sabah": ()}
@@ -166,8 +171,7 @@ for g in grids:
     name, inst = g["grid"], mw(g, "installed_mw")
     c, c1 = sum(base[x] for x in GRID_LINKS[name]), sum(sg1000[x] for x in GRID_LINKS[name])
     grid_rows.append(dict(grid=name, mw=c, mw_up=c1, installed=inst,
-                          r_inst=100 * c / inst, r_inst_up=100 * c1 / inst,
-                          r_peak=100 * c / mw(g, "aims3_peak_mw")))
+                          r_inst=100 * c / inst, r_inst_up=100 * c1 / inst))
 
 # ------------------------------------------------ 4. Malaysia's regional share (diagnostic)
 steps = [
@@ -232,7 +236,7 @@ results = dict(
     progress=[(n, v, d, 100 * v / d, c) for n, v, d, c in progress],
     cross2040=R2040, cross2040_matched=R2040m,
     cov2040=100 * (T24 - L24) / R2040m,
-    above24=above24, above20=above20, both24=both24, both20=both20, grids=grid_rows, members=members,
+    above30=above30, above30x=above30x, above15=above15, grids=grid_rows, members=members,
     steps=[(n, v, v - B, k) for n, v, k in steps],
     comparisons=[(a, b, n, d, 100 * n / d, c) for a, b, n, d, c in comparisons],
     reconcile=reconcile, diff2040=diff2040, numerator_effect=num, denominator_effect=den,
@@ -278,13 +282,13 @@ table("table_progress.tex", "p{6.6cm}rrrp{2.6cm}",
       ["Existing capacity counted", "Existing MW", "Scenario MW, 2025", "Progress (%)", "Comparison"],
       [[n, f"{v:,.0f}", f"{d:,.0f}", f"{100 * v / d:.1f}", c] for n, v, d, c in progress])
 
-table("table_coverage.tex", "p{2.1cm}p{2.9cm}p{1.5cm}p{1.8cm}p{2.3cm}p{1.8cm}p{1.8cm}",
-      ["Member state", "Matched: existing / scenario MW", "Matched (%)", "Matched, SG 1,000 (%)",
-       "Grid over printed scenario (%)", "Combined 2020 MW", "Combined 2020 (%)"],
+table("table_coverage.tex", "p{2.3cm}p{3.0cm}p{1.8cm}p{2.0cm}p{2.0cm}p{2.0cm}",
+      ["Member state", "2024 grid-to-grid / scenario MW", "2024 (%)", "2024, SG 1,000 (%)", "2020, same borders (%)",
+       "Combined 2020 (%)"],
       [[m["state"], f"{m['matched']:,.0f} / {m['required_matched']:,.0f}", f"{m['cov_m']:.1f}", f"{m['cov_m_up']:.1f}",
-        f"{m['cov']:.1f}", f"{m['mw20']:,.0f}", f"{m['cov20']:.1f}"] for m in members])
+        f"{m['cov_m20']:.1f}", f"{m['cov20']:.1f}"] for m in members])
 
-trade_states = ["Thailand", "Lao PDR", "Vietnam", "Cambodia", "Malaysia", "Myanmar", "Singapore"]
+trade_states = ["Thailand", "Lao PDR", "Vietnam", "Cambodia", "Malaysia", "Indonesia", "Myanmar", "Singapore"]
 M = {m["state"]: m for m in members}
 table("table_trade.tex", "p{2.1cm}p{2.1cm}p{2.6cm}p{2.1cm}p{2.6cm}p{3.0cm}",
       ["Member state", "Grid-to-grid MW", "Most it could carry (TWh a year)", "Net imports 2024 (TWh)",
@@ -292,17 +296,11 @@ table("table_trade.tex", "p{2.1cm}p{2.1cm}p{2.6cm}p{2.1cm}p{2.6cm}p{3.0cm}",
       [[s, f"{M[s]['mw24']:,.0f}", f"{M[s]['max_twh']:.2f}", f"{M[s]['net_imports']:.2f}",
         f"{abs(M[s]['net_imports']) / M[s]['max_twh']:.2f}", f"{M[s]['max_twh20']:.1f}"] for s in trade_states])
 
-
-def opt(v, fmt="{:.1f}"):
-    return "-" if v is None else fmt.format(v)
-
-
-table("table_national.tex", "p{2.0cm}p{1.2cm}p{1.5cm}p{1.0cm}p{1.5cm}p{1.9cm}p{1.3cm}p{2.2cm}p{1.6cm}",
-      ["Member state", "Renew. GW", "Solar+wind GW", "Peak GW", "Links / renew. (%)", "Links / solar+wind (%)",
-       "Links / peak (%)", "Combined 2020 / renew. 2020 (%)", "Combined 2020 / peak (%)"],
-      [[m["state"], f"{m['renewables']:.2f}", f"{m['solar_wind']:.2f}", opt(m["peak"]), f"{m['ratio_re']:.1f}",
-        f"{m['ratio_vre']:,.1f}", opt(m["ratio_peak"]), opt(m["ratio20_re"]), opt(m["ratio20_peak"])]
-       for m in members])
+table("table_national.tex", "p{2.3cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.8cm}p{1.8cm}p{2.0cm}p{1.8cm}",
+      ["Member state", "Installed GW", "Renew. GW", "Solar+wind GW", "All links / installed (%)",
+       "All links / renew. (%)", "Exchange links / renew. (%)", "All links / solar+wind (%)"],
+      [[m["state"], f"{m['total']:.2f}", f"{m['renewables']:.2f}", f"{m['solar_wind']:.2f}", f"{m['ratio']:.1f}",
+        f"{m['ratio_re']:.1f}", f"{m['ratio_re_x']:.1f}", f"{m['ratio_vre']:,.1f}"] for m in members])
 
 table("table_grids.tex", "p{3.2cm}rrrrr",
       ["Malaysian grid", "Links MW", "Installed MW", "Of installed (%)", "Links with SG 1,000 MW", "Of installed (%)"],
@@ -318,41 +316,46 @@ table("table_states.tex", "lrrrrr",
       [[m["state"], f"{m['mw24']:,.0f}", f"{m['e24']:.1f}", f"{m['h24']:.1f}", f"{m['ex']:.1f}", f"{m['e20']:.1f}"]
        for m in members if m["mw24"] or m["mw20"]])
 
-table("table_template.tex", "p{2.7cm}p{2.2cm}p{1.7cm}p{1.4cm}p{1.8cm}p{1.0cm}p{2.0cm}p{1.2cm}",
-      ["Link and grid", "Category and arrangement", "Direction", "Rating basis", "Status", "MW", "As of and source", "Counted for"],
-      [["Peninsular - Singapore", "Grid-to-grid, exchange", "Both ways", "Not stated", "Upgraded Aug 2022", "about 1,000", "Oct 2022, EMA; category ACE", "Both ends"],
-       ["Thailand - Peninsular, HVAC", "Grid-to-grid, exchange", "Not stated", "Line capacity", "Existing (1980)", "80", "Sep 2024, ACE", "Both ends"],
-       ["Thailand - Peninsular, HVDC", "Grid-to-grid, exchange", "Not stated", "Line capacity", "Existing; expiry 2027", "300", "Sep 2024, ACE", "Both ends"],
-       ["Sarawak - West Kalimantan", "Grid-to-grid, exchange", "Export from Sarawak", "Export ceiling", "Existing", "230", "Sep 2024, ACE", "Both ends"],
-       ["Sabah (no link)", "-", "-", "-", "None existing", "0", "Sep 2024, ACE", "-"]])
+table("table_template.tex", "p{2.7cm}p{1.6cm}p{2.0cm}p{1.8cm}p{1.6cm}p{1.1cm}p{1.1cm}p{2.5cm}",
+      ["Link", "Scope", "Category, arrangement", "Direction", "Fuel", "Line MW", "N-1 MW", "Status; source and date"],
+      [["Peninsular - Singapore", "Cross-border", "Grid-to-grid, exchange", "Both ways", "Not stated", "about 1,000", "Not stated", "Upgraded Aug 2022; EMA Oct 2022, ACE Sep 2024"],
+       ["Thailand - Peninsular, HVAC", "Cross-border", "Grid-to-grid, exchange", "Not stated", "Not stated", "80", "Not stated", "Existing 1980; ACE Sep 2024"],
+       ["Thailand - Peninsular, HVDC", "Cross-border", "Grid-to-grid, exchange", "Not stated", "Not stated", "300", "Not stated", "Expiry 2027; ACE Sep 2024"],
+       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid, exchange", "Export from Sarawak", "Not stated", "230", "Not stated", "Existing 2015; ACE Sep 2024"],
+       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid, exchange", "Not stated", "Not stated", f"{base[TL]:,.0f}", "700", "Existing; ACE Sep 2024"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Into Thailand", "Not stated", "about 5,935", "Not stated", "Existing 2024; ACE Sep 2024"],
+       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid, purchase", "Into Cambodia", "Not stated", f"{base[LC]:,.0f}", "Not stated", "Existing 2019; ACE Sep 2024; category differs in AIMS III"],
+       ["Sabah (no link)", "-", "-", "-", "-", "0", "-", "None existing; ACE Sep 2024"]])
 
 # ------------------------------------------------ Figure 1
-import numpy as np
-show = [m for m in members if m["required"] and (m["mw24"] or m["mw20"])]
-show.sort(key=lambda m: m["cov20"])
-y = np.arange(len(show))
-fig, ax = plt.subplots(figsize=(7.4, 3.8))
-for off, key, colour, hatch, label in (
-        (0.27, "cov", "white", "////", "Grid-to-grid over printed scenario (mismatched for Thailand, Lao PDR, Vietnam)"),
-        (0.0, "cov_m", "#2166ac", "", "Grid-to-grid, matched (Lao PDR borders with Thailand and Vietnam left out)"),
-        (-0.27, "cov20", "#bdbdbd", "", "Combined 2020 status table")):
-    vals = [m[key] for m in show]
-    ax.barh(y + off, vals, height=0.26, color=colour, hatch=hatch, edgecolor="#333333", linewidth=0.6, label=label)
-    for yy, v in zip(y + off, vals):
-        ax.text(v + 1, yy, f"{v:.0f}", va="center", fontsize=6.5)
-ax.set_yticks(y)
-ax.set_yticklabels([m["state"] for m in show], fontsize=8)
-ax.set_xlabel("Existing capacity as percent of the 2025 scenario's cross-border capacity", fontsize=8.5)
-ax.set_xlim(0, 105)
-ax.tick_params(axis="x", labelsize=8)
-ax.spines[["top", "right"]].set_visible(False)
-ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.42, -0.15), ncol=1)
-fig.tight_layout()
-fig.savefig(FIG / "fig_progress_by_state.pdf", bbox_inches="tight")
-fig.savefig(FIG / "fig_progress_by_state.png", dpi=400, bbox_inches="tight")
+show = [m for m in members if m["ratio"] or m["ratio20"]]
+show.sort(key=lambda m: m["ratio20"])
+fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2), sharey=True)
+for ax, k24, k20, ref, title in (
+        (axes[0], "ratio", "ratio20", 15, "Percent of installed capacity"),
+        (axes[1], "ratio_re", "ratio20_re", 30, "Percent of renewable capacity")):
+    for i, m in enumerate(show):
+        ax.plot([m[k24], m[k20]], [i, i], color="#999999", linewidth=1, zorder=1)
+    ax.scatter([m[k24] for m in show], range(len(show)), s=34, color="#2166ac", zorder=3, label="Grid-to-grid, 2024")
+    ax.scatter([m[k20] for m in show], range(len(show)), s=34, facecolors="none", edgecolors="#222222",
+               marker="D", zorder=4, label="Combined, 2020")
+    ax.axvline(ref, color="#b2182b", linestyle="--", linewidth=0.9)
+    ax.set_title(f"{title} (line: {ref}%)", fontsize=8.5)
+    ax.tick_params(labelsize=8)
+    ax.spines[["top", "right"]].set_visible(False)
+axes[0].set_yticks(range(len(show)))
+axes[0].set_yticklabels([m["state"] for m in show], fontsize=8)
+axes[1].set_xscale("symlog", linthresh=10)
+axes[1].set_xticks([0, 10, 30, 100])
+axes[1].set_xticklabels(["0", "10", "30", "100"])
+axes[1].set_xlim(-1, 140)
+fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=2, fontsize=8, frameon=False)
+fig.tight_layout(rect=(0, 0.07, 1, 1))
+fig.savefig(FIG / "fig_national_ratios.pdf", bbox_inches="tight")
+fig.savefig(FIG / "fig_national_ratios.png", dpi=400, bbox_inches="tight")
 
-for k in ("required", "progress", "cross2040", "cross2040_matched", "cov2040", "both24", "both20", "above24", "above20", "grids", "steps", "comparisons", "combined_growth",
+for k in ("required", "progress", "cross2040", "cross2040_matched", "cov2040", "above30", "above30x", "above15", "grids", "steps", "comparisons", "combined_growth",
           "gentie_growth", "gentie_growth_mw", "combined_growth_mw"):
     print(k, results[k])
 for m in members:
-    print(m["state"], {k: (None if m[k] is None else round(m[k], 2)) for k in ("cov_m", "cov_m_up", "cov", "cov20", "ratio_re", "ratio_re_up", "ratio20_re", "ratio_peak", "ratio20_peak", "ratio_vre", "renewables", "max_twh", "net_imports")})
+    print(m["state"], {k: (None if m[k] is None else round(m[k], 2)) for k in ("cov_m", "cov_m20", "cov_nolc", "cov20", "ratio", "ratio20", "ratio_re", "ratio_re_up", "ratio_re_x", "ratio20_re", "ratio_vre", "renewables", "total", "max_twh", "net_imports")})
