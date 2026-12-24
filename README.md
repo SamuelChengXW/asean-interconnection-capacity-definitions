@@ -29,7 +29,7 @@ redistributed here.
 | `aims3_2020_existing.csv` | Official status, September 2020 | [ACE, AIMS III Phase 1 and 2 Summary Report](https://aseanenergy.org/publications/asean-interconnection-masterplan-study-aims-iii-report), Table 3-16, p. 73 |
 | `aims3_2040_re_target.csv` | ASEAN RE target scenario, 2040 | Same table |
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
-| `aims3_peak_load.csv` | Rounded peak load of six member states | AIMS III Phase 1 and 2 Summary Report, pp. 58-62 |
+| `aims3_peak_load.csv` | Rounded peak load of six member states | AIMS III Phase 1 and 2 Summary Report, pp. 58-61 |
 | `malaysia_grids_official.csv` | Malaysia's three grids: capacity (31 Dec 2021), self-generation capacity and maximum demand (2022) | Source: Energy Commission, [Malaysia Energy Statistics Handbook 2023](https://www.st.gov.my/sites/default/files/2026-02/Malaysia_Energy_Statistics_Handbook_2023.pdf) |
 | `aesy2026_capacity_2024.csv` | Total and renewable capacity of ten states, 2024 | ACE, ASEAN Energy Statistical Yearbook 2026, Tables 5.4 and 6.10 |
 | `cambodia_accounts.csv` | Cambodia's hydropower, imports and generation, 2023-2024 | Electricity Authority of Cambodia, Salient Features until December 2024; Ember; ACE yearbook Table 5.7 |

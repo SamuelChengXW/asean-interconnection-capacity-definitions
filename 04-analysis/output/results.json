@@ -792,6 +792,9 @@
  "kh_dom_ratio": 17.173524150268335,
  "kh_dom_combined": 28.903654485049834,
  "link_max_twh": 2.6352,
+ "kh_eac_excess": 166.0,
+ "kh_noexcess_ratio": 11.573650503202195,
+ "lao_dom_ratio_low": 15.201301040357942,
  "peak_ratio": {
   "Thailand": 4.045454545454546,
   "Myanmar": 0.6666666666666666,

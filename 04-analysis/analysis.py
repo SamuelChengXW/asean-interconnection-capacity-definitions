@@ -260,6 +260,9 @@ kh_dom = 4372 - (1796 - 1337)
 kh_dom_ratio = 100 * nat_mw["Cambodia"] / kh_dom
 kh_dom_combined = 100 * (nat_mw["Cambodia"] + 1796 - 1337) / kh_dom
 link_max_twh = base[LC] * HOURS / 1e6
+kh_eac_excess = (277 + 339) - (base["Thailand - Cambodia"] + base["Vietnam - Cambodia"])   # EAC against ACE line figures
+kh_noexcess_ratio = 100 * (nat_mw["Cambodia"] - kh_eac_excess) / 4372
+lao_dom_ratio_low = 100 * M0["Lao PDR"]["imp"] / (M0["Lao PDR"]["total"] * 1000 - status2020[TL] - status2020[LV])
 # peak load, AIMS III country descriptions (earlier than the links)
 peak_ratio = {r["member_state"]: 100 * M0[r["member_state"]]["imp"] / (float(r["peak_load_gw"]) * 1000)
               for r in read("aims3_peak_load.csv")}
@@ -355,7 +358,8 @@ results = dict(
     new_share_lc=100 * (new_mw + 100) / (additions_needed + 100),     # if the Lao PDR-Cambodia step were new
     vietnam_re_share=100 * ember["Vietnam"]["renewables"] / sum(v["renewables"] for v in ember.values()),
     lao_dom_ratio=lao_dom_ratio, lao_dedicated=lao_dedicated, kh_dom_ratio=kh_dom_ratio,
-    kh_dom_combined=kh_dom_combined, link_max_twh=link_max_twh, peak_ratio=peak_ratio,
+    kh_dom_combined=kh_dom_combined, link_max_twh=link_max_twh, kh_eac_excess=kh_eac_excess, kh_noexcess_ratio=kh_noexcess_ratio,
+    lao_dom_ratio_low=lao_dom_ratio_low, peak_ratio=peak_ratio,
     malaysia_official_gw=sum(mw(g, "capacity_mw_end2021") for g in grids) / 1000,
     union_projects=len(set(base) | set(status2020)))
 (OUT / "results.json").write_text(json.dumps(results, indent=1))
@@ -448,6 +452,7 @@ for k, offset, color, label in (("ratio", 0.2, "#2166ac", "2024 grid-to-grid imp
 lao_i = [m["state"] for m in nat_show].index("Lao PDR")
 ax.plot(lao_dom_ratio, lao_i + 0.2, "D", color="#2166ac", markersize=5, linestyle="none",
         label="Lao PDR, 2024, without export-only capacity")
+ax.text(lao_dom_ratio + 1, lao_i + 0.2, f"{lao_dom_ratio:.1f}", va="center", fontsize=6.5)
 ax.axvline(15, color="0.3", linestyle="--", linewidth=0.8, label="EU 15 percent target")
 ax.set_yticks(range(len(nat_show)))
 ax.set_yticklabels([m["state"] for m in nat_show], fontsize=8)
@@ -477,7 +482,7 @@ fig.tight_layout()
 fig.savefig(FIG / "fig_state_shares.pdf", bbox_inches="tight")
 fig.savefig(FIG / "fig_state_shares.png", dpi=400, bbox_inches="tight")
 
-for k in ("lao_dom_ratio", "lao_dedicated", "kh_dom_ratio", "kh_dom_combined", "link_max_twh", "peak_ratio", "kh_gap", "above15_ace", "above30_ace", "new_share_lc", "nat_twh", "nat_mw", "kh_reg_ratio", "th_reg_times", "restated22", "restated22_progress", "drop25", "drop40", "lao_gap25", "kh_nolc", "lao_nolc_ratio_re", "th_n1_ratio", "my_swk_import", "changed", "new_share", "new_share_sg", "additions_needed", "above15_ember", "th_n1_twh", "tz_total", "tz_cross", "map_clean", "converter_share", "vietnam_re_share", "malaysia_official_gw", "required", "progress", "cross2040", "cross2040_matched", "cov2040", "above30", "above30x", "above15", "grids", "steps", "comparisons", "combined_growth",
+for k in ("kh_eac_excess", "kh_noexcess_ratio", "lao_dom_ratio_low", "lao_dom_ratio", "lao_dedicated", "kh_dom_ratio", "kh_dom_combined", "link_max_twh", "peak_ratio", "kh_gap", "above15_ace", "above30_ace", "new_share_lc", "nat_twh", "nat_mw", "kh_reg_ratio", "th_reg_times", "restated22", "restated22_progress", "drop25", "drop40", "lao_gap25", "kh_nolc", "lao_nolc_ratio_re", "th_n1_ratio", "my_swk_import", "changed", "new_share", "new_share_sg", "additions_needed", "above15_ember", "th_n1_twh", "tz_total", "tz_cross", "map_clean", "converter_share", "vietnam_re_share", "malaysia_official_gw", "required", "progress", "cross2040", "cross2040_matched", "cov2040", "above30", "above30x", "above15", "grids", "steps", "comparisons", "combined_growth",
           "gentie_growth", "gentie_growth_mw", "combined_growth_mw"):
     print(k, results[k])
 for m in members:
