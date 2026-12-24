@@ -27,7 +27,9 @@ redistributed here.
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
 | `malaysia_grids_2024.csv` | Malaysia's three grids: installed capacity (Dec 2024), peak load | [Bernama, 12 Dec 2024](https://bernama.com/en/news.php?id=2373239); peaks from the AIMS III report, p. 60 |
 | `published_totals.csv` | Regional totals | The two documents above, [ASEAN Power Grid Updates 2025](https://aseanenergy.org/publications/asean-power-grid-updates-2025) and [APAEC 2026-2030](https://aseanenergy.org/publications/asean-plan-of-action-for-energy-cooperation-apaec-2026-2030) |
-| `ember_capacity_by_source_2024.csv` | Installed capacity, 2024 | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24; totals are sums over fuels |
+| `ember_2020_2024.csv` | Installed, renewable, solar and wind capacity and net imports, 2020 and 2024 | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24 |
+| `irena_geothermal.csv` | Geothermal capacity, Indonesia and Philippines | [IRENA, Renewable Capacity Statistics 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Mar/IRENA_DAT_RE_Capacity_Statistics_2025.pdf), p. 45 |
+| `aims3_peaks.csv` | Peak loads recorded in AIMS III | AIMS III summary report, pp. 58-61 |
 
 ## Licence
 
