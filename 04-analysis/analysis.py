@@ -140,16 +140,16 @@ later_req = 15246 - (sum(mw(r, "mw") for r in req25) - required)
 # the 2040 column of ACE's 2024 table, which enters grid-to-grid values on the two Lao borders
 ace2040 = sum(mw(r, "aims3_2040_mw") for r in projects if r["no"] not in INTERNAL)
 # name, existing (Singapore at 525), scenario, comparison, whether the Singapore upgrade applies
-INF = "Like for like (inferred)"
+INF = "Category inferred"
 progress = [
     ("Renewable scenario, two Lao PDR borders left out", M_E, M_R, INF, True),
     ("Same, two Lao PDR borders kept at present grid-to-grid", T24, restated, INF, True),
-    ("First case, Lao PDR-Cambodia also left out (lowest)", M_E - base[LC], M_R - lc_req, INF, True),
+    ("First case, Lao PDR-Cambodia also left out ", M_E - base[LC], M_R - lc_req, INF, True),
     ("First case, Thailand-Myanmar also left out", M_E, M_R - mm_req, INF, True),
-    ("Second case, Thailand-Myanmar left out, Vietnam-Cambodia at 400 MW (highest)", T24 + VCX, restated - mm_req, INF, True),
+    ("Second case, Thailand-Myanmar left out, Vietnam-Cambodia at 400 MW ", T24 + VCX, restated - mm_req, INF, True),
     ("Optimum Case, two Lao PDR borders left out", M_E, opt_req, INF, True),
     ("Base Case, two Lao PDR borders left out", M_E, pdp_req, INF, True),
-    ("ACE's own 2040 column, all cross-border links", T24, ace2040, "Grid-to-grid as printed", True),
+    ("ACE's own 2040 column, all cross-border links", T24, ace2040, "Category inferred", True),
     ("2020 table, two Lao PDR borders left out", T20 - L20, M_R, INF, False),
     ("2020 table as published, all borders", T20, required, "Mainly export plants", False),
     ("2024 table, all borders", T24, required, "Mismatched", True),
@@ -326,11 +326,7 @@ egat = dict(gap2020=status2020[TL] - EGAT2020, gap2020_pct=100 * (status2020[TL]
             g2g_max=g2g_max / 1000, times=lao_buy / g2g_max, outside=(lao_buy - g2g_max) / 1000,
             outside_share=100 * (1 - g2g_max / lao_buy), con_max=(hydro + coal) * HOURS / 1e6,
             con_use=100 * lao_buy / ((hydro + coal) * HOURS / 1000),
-            coal_max=coal * HOURS / 1e6, hydro_min=lao_buy / 1000 - coal * HOURS / 1e6,
-            hydro_min_share=100 * (1 - coal * HOURS / 1000 / lao_buy),
             hydro_over_g2g=hydro / base[TL],
-            hydro_min2=(lao_buy - g2g_max) / 1000 - coal * HOURS / 1e6,
-            hydro_min2_share=100 * ((lao_buy - g2g_max) - coal * HOURS / 1000) / lao_buy,
             kh_use=100 * flow["sale", "Cambodia"] / (base["Thailand - Cambodia"] * HOURS / 1000), my_flow=my_flow, my_max=base[TH] * HOURS / 1000,
             my_use=100 * my_flow / (base[TH] * HOURS / 1000), later=hydro + coal + new_ppa,
             sale_use=100 * flow["sale", "Lao PDR"] / g2g_max, ppa_points=100 * new_ppa / R2040_)
@@ -403,7 +399,11 @@ assert diff2040 == {"8a": 71, "9": 4727, "10": 4375}
 num = ((100 * m_2020 / T24 - B) + (share(status2020) - 100 * m_base / T20)) / 2
 den = (share(status2020) - B) - num
 
-# four years of EGAT trade
+# the years of EGAT trade that were retrieved. Hongsa is the only coal plant in Lao PDR, so its reported net generation caps the coal
+# in Thailand's purchases; its contracts (1,473 MW to EGAT, 100 MW to the Lao utility) give the estimate.
+HONGSA = {r["year"]: float(r["net_generation_gwh"]) for r in read("hongsa_generation.csv")}
+EDL_MW = 100.0
+SPLIT = coal / (coal + EDL_MW)
 yr = {}
 for r in read("egat_trade_years.csv"):
     d = yr.setdefault(r["year"], {})
@@ -417,11 +417,80 @@ for y, d in yr.items():
     my = d["purchase", "Malaysia"] + d["sale", "Malaysia"]
     lo = d["sale", "Lao PDR"]
     years.append(dict(year=y, buy=b, lao_sale=lo, lao_sale_use=100 * lo / (base[TL] * h), times=b / (base[TL] * h), use=100 * b / (d["mw"] * h),
-                      hydro=(b - coal * h) / 1000, hydro_pct=100 * (1 - coal * h / b),
-                      hydro2_pct=100 * (1 - (coal + base[TL]) * h / b),
+                      hongsa=HONGSA[y] / 1000, hydro=(b - HONGSA[y]) / 1000, hydro_pct=100 * (1 - HONGSA[y] / b),
+                      coal_max_pct=100 * HONGSA[y] / b, hydro_est=(b - SPLIT * HONGSA[y]) / 1000,
+                      hydro_est_pct=100 * (1 - SPLIT * HONGSA[y] / b), coal_est_pct=100 * SPLIT * HONGSA[y] / b,
+                      roundtrip_pct=100 * (1 - (HONGSA[y] + lo) / b),
                       my=my, my_use=100 * my / (base[TH] * h), kh=d["sale", "Cambodia"],
                       kh_use=100 * d["sale", "Cambodia"] / (base["Thailand - Cambodia"] * h)))
 assert years[-1]["buy"] == lao_buy
+# the coal plant's output also stays below what its contracted capacity could deliver, so the cap binds
+assert all(HONGSA[y] < coal * (8784 if int(y) % 4 == 0 else 8760) / 1000 for y in HONGSA)
+fuel = dict(growth=(years[-1]["buy"] - years[0]["buy"]) / 1000, coal_growth=years[-1]["hongsa"] - years[0]["hongsa"],
+            coal_capacity_pct=100 * coal / (hydro + coal), split=100 * SPLIT, non_hydro_pct=100 * (95 + 228) / years[-1]["buy"])
+fuel["hydro_growth_pct"] = 100 * (1 - fuel["coal_growth"] / fuel["growth"])
+# the seasonal pattern, 2024 to the third quarter of 2026: Thailand's monthly imports (EPPO, Table 5.2-2) against Hongsa's quarterly net output
+monthly = [r for r in read("thailand_monthly_2024_2026.csv")]
+QUARTER = {m: "Q" + str(i // 3 + 1) for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+season = {}
+for r in read("hongsa_quarterly.csv"):
+    y, q = r["year"], r["quarter"]
+    rows_ = [m for m in monthly if m["year"] == y and QUARTER[m["month"]] == q]
+    d = {k: sum(float(m[c]) for m in rows_) / 1000 for k, c in
+         (("imports", "imported_gwh"), ("own_hydro", "hydro_gwh"), ("own_re", "renewable_energy_gwh"), ("total", "total_gwh"))}
+    d["hongsa"] = float(r["net_generation_gwh"]) / 1000
+    d["other"] = d["imports"] - d["hongsa"]                 # at least this much did not come from the coal plant
+    d["domestic"] = d["own_hydro"] + d["own_re"]
+    season[y + q] = d
+t25 = {(r["flow"], r["partner"]): float(r["gwh"]) for r in read("egat_trade_2025.csv")}
+# monthly ceiling: all nine Lao stations at full contracted capacity in every hour of the month
+import calendar
+MON = list(QUARTER)
+ceiling = {}
+for r in monthly:
+    top = (hydro + coal) * 24 * calendar.monthrange(int(r["year"]), MON.index(r["month"]) + 1)[1] / 1000
+    ceiling[r["year"] + r["month"]] = dict(imports=float(r["imported_gwh"]), top=top, pct=100 * float(r["imported_gwh"]) / top)
+sep25 = dict(ceiling["2025SEP"], excess=ceiling["2025SEP"]["imports"] - ceiling["2025SEP"]["top"],
+             floor=ceiling["2025SEP"]["imports"] - ceiling["2025SEP"]["top"] - t25["purchase", "Malaysia"])
+assert sep25["floor"] > 0 and [k for k, v in ceiling.items() if v["pct"] > 100] == ["2025SEP", "2026SEP"]
+HQ = {"Q1": 90, "Q2": 91, "Q3": 92, "Q4": 92}
+for k, d in season.items():
+    d["cf"] = 100 * d["other"] * 1000 / (hydro * 24 * (HQ[k[4:]] + (k == "2024Q1")) / 1000)
+for y in ("2024", "2025"):                                  # quarters add to the published year
+    assert abs(sum(d["hongsa"] for k, d in season.items() if k[:4] == y) * 1000 - HONGSA[y]) <= 1
+# eight years of all Thai imports (EPPO), which include a little from Malaysia
+annual = []
+for r in read("thailand_imports_2018_2025.csv"):
+    g_ = float(r["imported_gwh"])
+    annual.append(dict(year=r["year"], cap=float(r["import_capacity_mw"]), imports=g_, hongsa=HONGSA[r["year"]],
+                       other=(g_ - HONGSA[r["year"]]) / 1000, other_pct=100 * (1 - HONGSA[r["year"]] / g_)))
+assert len(annual) == 8
+AN = {a["year"]: a for a in annual}
+# hydropower contracted at year end = import capacity less the coal plant and the 300 MW link to Malaysia. Output per MW is
+# computed only for years in which no station was added (three entered in 2019, Nam Theun 1 in August 2022).
+for i, a in enumerate(annual):
+    a["hydro_mw"] = a["cap"] - coal - 300
+    full = i == 0 or abs(a["cap"] - annual[i - 1]["cap"]) < 1
+    a["cf"] = 100 * a["other"] * 1000 / (a["hydro_mw"] * (8784 if int(a["year"]) % 4 == 0 else 8760) / 1000) if full else None
+assert abs(AN["2025"]["hydro_mw"] - hydro) < 0.2 and [a["year"] for a in annual if a["cf"] is None] == ["2019", "2022"]
+assert abs(t25["purchase", "Lao PDR"] + t25["purchase", "Malaysia"] - AN["2025"]["imports"]) < 0.1
+assert abs(t25["sale", "Cambodia"] - 317.15) < 0.01
+chg = lambda k, a, b: 100 * (AN[b][k] / AN[a][k] - 1)
+decoupling = dict(hydro_mw_18_25=chg("hydro_mw", "2018", "2025"), other_18_25=chg("other", "2018", "2025"), other_22_25=chg("other", "2022", "2025"),
+                  other_20_21=chg("other", "2020", "2021"), other_19_21=chg("other", "2019", "2021"), other_23_25=chg("other", "2023", "2025"))
+# two-sided bound on the fuel of the 2024 purchases: the Lao utility takes between nothing and its contracted 100 MW all year
+edl_max = EDL_MW * 8784 / 1000
+bound = dict(coal_low=100 * (HONGSA["2024"] - edl_max) / lao_buy, coal_high=100 * HONGSA["2024"] / lao_buy,
+             hydro_low=100 * (1 - HONGSA["2024"] / lao_buy), hydro_high=100 * (1 - (HONGSA["2024"] - edl_max) / lao_buy), edl_twh=edl_max / 1000,
+             hydro_low25=100 * (1 - HONGSA["2025"] / t25["purchase", "Lao PDR"]), hydro_high25=100 * (1 - (HONGSA["2025"] - EDL_MW * 8.76) / t25["purchase", "Lao PDR"]),
+             roundtrip25=100 * (1 - (HONGSA["2025"] + t25["sale", "Lao PDR"]) / t25["purchase", "Lao PDR"]), cambodia_drop=100 * (1 - t25["sale", "Cambodia"] / flow["sale", "Cambodia"]),
+             hydro_low_twh=(lao_buy - HONGSA["2024"]) / 1000, hydro_high_twh=(lao_buy - HONGSA["2024"] + edl_max) / 1000)
+swing = {y: max(float(r["imported_gwh"]) for r in monthly if r["year"] == y) / min(float(r["imported_gwh"]) for r in monthly if r["year"] == y)
+         for y in ("2024", "2025")}
+# two checks on all export plants and on 2024: Phongsavath (2024), Fig. 9.2; ACE yearbook Tables 5.7 and 6.13
+EXPORT_PLANTS = dict(mw=7160.0, hydro_mw=5382.0, coal_mw=1778.0, gwh=37710.0, hongsa_gwh=12200.0)
+export_check = dict(noncoal_pct=100 * (1 - EXPORT_PLANTS["hongsa_gwh"] / EXPORT_PLANTS["gwh"]),
+                    yearbook_nonre=52.9 - 40.578)
 # from the 2020 table to the APAEC total
 bridge = [("Existing in the 2020 table", T20, "-"),
           ("Plants supplying Thailand, 5,427 to 5,935", hydro + coal - status2020[TL], "Growth: one plant"),
@@ -440,6 +509,8 @@ fut = {r["no"]: rng(mw(r, "future_mw_low"), mw(r, "future_mw_high")) if r["futur
 fut["7"] = "500; 196 (TBC) on profile page"
 fut["16"] = "3,400 (as Batam-Singapore); 1,600 on profile page"
 fut["4"] += " (TBC)"
+assert fut["15"] == "TBC"
+fut["15"] = "TBC; 2034 in Updates 2025"
 missing_rows = []
 for r in cross:
     if r["no"] in ("9", "10"):
@@ -452,6 +523,12 @@ assert missing_total == M_R - M_E - SGX and all(x[3] >= 0 for x in missing_rows)
 top3 = sum(x[3] for x in missing_rows[:3])
 pdp_need = pdp_req - (T20 - L20 + old_mw)
 
+# central reading (Singapore link at 1,000 MW) with one choice changed at a time
+_c, _lc = M_E + SGX, mw(next(r for r in cross if NAMES[r["no"]] == LC), "mw")
+one_at_a_time = dict(central=100 * _c / M_R, singapore_525=100 * M_E / M_R, singapore_1050=100 * (_c + 50) / M_R,
+                     vietnam_cambodia_400=100 * (_c + 200) / M_R, without_lao_cambodia=100 * (_c - base[LC]) / (M_R - _lc),
+                     without_thailand_myanmar=100 * _c / (M_R - mm_req), optimum=100 * _c / opt_req)
+
 results = dict(
     base=B, half=B / 2, upgraded=share(upgraded), sg1000=share(sg1000), status2020=share(status2020),
     status2020_half=share(status2020) / 2, malaysia_exchange=share(exchange), tl_n1=tl_n1,
@@ -460,7 +537,11 @@ results = dict(
     required=required, lao_borders=lao_borders, restated=restated,
     progress=[(n, v, d, 100 * v / d, 100 * (v + SGX) / d if u else None, c) for n, v, d, c, u in progress],
     combos=combos, over_half=len(over_half), matched_part=100 * M_R / required,
-    combo_range=[min(c['pct'] for c in combos), max(c['pct'] for c in combos)], vn=vn, opt_req=opt_req, egat=egat,
+    combo_range=[min(c['pct'] for c in combos), max(c['pct'] for c in combos)],
+    combo_main=[min(c['pct'] for c in combos if not c['held']), max(c['pct'] for c in combos if not c['held'])],
+    n1_2040=100 * (T24 - (base[TL] - 700)) / ace2040, kh_vn_reg=100 * float(next(r["gwh"] for r in read("link_use.csv") if r["connection"] == "Vietnam - Cambodia" and r["year"] == "2024")) / (339 * HOURS / 1000),
+    season=season, swing=swing, annual=annual, decoupling=decoupling, bound=bound, sep25=sep25, no_sg_share=100 * new_mw / additions_needed, one_at_a_time=one_at_a_time, prog2040_up=100 * (M_E + SGX) / R2040m, export_check=export_check,
+    lao_noexport_pct=100 * M0['Lao PDR']['imp'] / (M0['Lao PDR']['total'] * 1000 - EXPORT_PLANTS['mw']), vn=vn, opt_req=opt_req, egat=egat,
     cross2040=R2040, cross2040_matched=R2040m,
     cov2040=100 * (T24 - L24) / R2040m,
     above30=above30, above30x=above30x, above15=above15, grids=grid_rows, members=members,
@@ -481,9 +562,7 @@ results = dict(
     total_only=total_only, median24=median24,
     rise_up=(T24 - L24) - (T20 - L20) + sg_extra, built_up=new_mw + sg_extra,
     built_up_share=100 * (new_mw + sg_extra) / ((T24 - L24) - (T20 - L20) + sg_extra),
-    lao_hydro_share=100 * hydro / (M0["Lao PDR"]["renewables"] * 1000),
-    hydro23=[buy23 - coal * 8.76 / 1000, 100 * (1 - coal * 8.76 / 1000 / buy23),
-             buy23 - (coal + base[TL]) * 8.76 / 1000, 100 * (1 - (coal + base[TL]) * 8.76 / 1000 / buy23)],
+    lao_hydro_share=100 * hydro / (M0["Lao PDR"]["renewables"] * 1000), fuel=fuel,
     times23=buy23 / (base[TL] * 8.76 / 1000),
     ace2040=ace2040, missing=missing_rows, missing_total=missing_total, top3=top3, top3_pct=100 * top3 / missing_total, top3_sg525=100 * top3 / (missing_total + SGX),
     top2_nomm=100 * (top3 - mm_req) / (missing_total - mm_req), pdp_need=pdp_need,
@@ -534,17 +613,31 @@ table("table_links.tex", "p{2.4cm}p{1.3cm}p{1.3cm}p{1.3cm}p{1.75cm}p{4.3cm}p{1.8
       ["Link", "2020 (AIMS III)", "2024 existing (ACE)", "2024 ongoing (ACE)", "Arrangement", "Status", "Source"],
       link_rows)
 
+table("table_share_steps.tex", "p{5.6cm}p{2.4cm}p{2.4cm}p{3.0cm}",
+      ["Choice changed", "Malaysia's share (%)", "Change (points)", "Kind"],
+      [[n, f"{v:.1f}", f"{v - B:+.1f}", k] for n, v, k in steps])
+
 table("table_reconcile.tex", "p{2.6cm}rrp{1.9cm}",
       ["Column", "Printed", "Sum of cells", "Difference"], reconcile)
 
-table("table_progress.tex", "p{5.4cm}p{1.6cm}p{1.8cm}p{2.4cm}p{2.4cm}p{2.4cm}",
+table("table_progress_full.tex", "p{5.4cm}p{1.6cm}p{1.8cm}p{2.4cm}p{2.4cm}p{2.4cm}",
       ["Existing capacity counted", "Existing MW", "Scenario MW, 2025", "Progress, Singapore link at 525 MW (%)",
        "Progress, Singapore link at 1,000 MW (%)", "Comparison"],
       [[n, f"{v:,.0f}", f"{d:,.0f}", f"{100 * v / d:.1f}", f"{100 * (v + SGX) / d:.1f}" if u else "-", c]
        for n, v, d, c, u in progress])
 
+table("table_progress.tex", "p{5.4cm}p{1.6cm}p{1.8cm}p{2.4cm}p{2.4cm}p{2.4cm}",
+      ["Existing capacity counted", "Existing MW", "Scenario MW, 2025", "Progress, Singapore link at 525 MW (%)",
+       "Progress, Singapore link at 1,000 MW (%)", "Comparison"],
+      [[n, f"{v:,.0f}", f"{d:,.0f}", f"{100 * v / d:.1f}", f"{100 * (v + SGX) / d:.1f}" if u else "-", c]
+       for n, v, d, c, u in [progress[i] for i in (0, 1, 6, 7, 9, 10)]])
+
 shown = [x for x in missing_rows if x[3] > 100]
 rest = [x for x in missing_rows if 0 < x[3] <= 100]
+with open(OUT / "table_matrix.tex", "w") as fh:
+    fh.write("\\begin{tabular}{@{}p{5.6cm}p{2.2cm}rrrp{3.8cm}@{}}\n\\toprule\nBasis & Category & Malaysia MW & Total MW & Share (\\%) & Comparison \\\\\n\\midrule\n"
+             + "".join(f"{a} & {b} & {n:,.0f} & {d:,.0f} & {100 * n / d:.1f} & {c} \\\\\n" for a, b, n, d, c in comparisons)
+             + "\\bottomrule\n\\end{tabular}\n")
 table("table_missing.tex", "p{4.6cm}p{2.0cm}p{2.0cm}p{1.8cm}p{2.0cm}p{2.6cm}",
       ["Link", "Renewable scenario, 2025", "Existing, with Singapore upgrade", "Missing", "Base Case, 2025", "Future capacity in ACE's 2024 table"],
       [[n.replace("Sumatera", "Sumatra"), *(f"{v:,.0f}" for v in (a, b, c, d)), z] for n, a, b, c, d, z in shown]
@@ -553,13 +646,12 @@ table("table_missing.tex", "p{4.6cm}p{2.0cm}p{2.0cm}p{1.8cm}p{2.0cm}p{2.6cm}",
          ["Total", *(f"{sum(x[i] for x in missing_rows):,.0f}" for i in (1, 2, 3, 4)), "-"]])
 
 Y = years
-table("table_egat.tex", "p{3.3cm}p{0.95cm}p{0.95cm}p{0.95cm}p{0.95cm}",
-      ["Border and flow"] + [y["year"] for y in Y],
-      [["Bought from Lao PDR (GWh)"] + [f"{y['buy']:,.0f}" for y in Y],
-       ["- times the most 955 MW could carry"] + [f"{y['times']:.1f}" for y in Y],
-       ["- use of contracted capacity (%)"] + [f"{y['use']:.1f}" for y in Y],
-       ["- least hydropower (TWh)"] + [f"{y['hydro']:.1f}" for y in Y],
-       ["- same, share of purchases (%)"] + [f"{y['hydro_pct']:.1f}" for y in Y]])
+dash = lambda v, fmt: "-" if v is None else format(v, fmt)
+LAO_BUY = {y["year"]: y["buy"] for y in years} | {"2025": t25["purchase", "Lao PDR"]}
+table("table_egat.tex", "p{0.9cm}p{2.2cm}p{1.8cm}p{2.1cm}p{2.1cm}p{2.4cm}p{1.9cm}p{2.6cm}",
+      ["Year", "Lao hydropower contracted, year end (MW)", "All imports (GWh)", "From Lao PDR (GWh)", "Hongsa net output (GWh)", "Imports other than coal, minimum (TWh)", "Same, share of imports (%)", "Same, relative to contracted hydropower capacity (%)"],
+      [[a["year"], f"{a['hydro_mw']:,.0f}", f"{a['imports']:,.0f}", dash(LAO_BUY.get(a["year"]), ",.0f"),
+        f"{a['hongsa']:,.0f}", f"{a['other']:.1f}", f"{a['other_pct']:.1f}", dash(a["cf"], ".1f")] for a in annual])
 
 # how much of each grid-to-grid line the recorded trade would fill
 use = {}
@@ -593,12 +685,12 @@ table("table_plants.tex", "p{3.6cm}p{1.3cm}p{1.3cm}p{1.3cm}",
 
 table("table_sensitivity.tex", "p{2.0cm}p{8.6cm}p{2.0cm}p{2.6cm}",
       ["Member state", "Case", "Import links / installed (%)", "Above 15 percent?"],
-      [["Cambodia", "Table 10 value", f"{kh['ratio']:.1f}", "Yes"],
+      [["Cambodia", "Printed value", f"{kh['ratio']:.1f}", "Yes"],
        ["Cambodia", "Ember's installed capacity as denominator", f"{kh['ratio_ember']:.1f}", "Yes, narrowly"],
        ["Cambodia", "Without the disputed link to Lao PDR", f"{kh_nolc['ratio']:.1f}", "No"],
        ["Cambodia", "Regulator's import capacity and generation total", f"{kh_reg_ratio:.1f}", "Yes, narrowly"],
        ["Cambodia", "Same, import capacity cut to the ACE line figures", f"{kh_noexcess_ratio:.1f}", "No"],
-       ["Lao PDR", "Table 10 value", f"{M0['Lao PDR']['ratio']:.1f}", "No"],
+       ["Lao PDR", "Printed value", f"{M0['Lao PDR']['ratio']:.1f}", "No"],
        ["Lao PDR", "Export capacity left out, 2020 excess on two borders", f"{lao_dom_ratio_low:.1f}", "No"],
        ["Lao PDR", "Export capacity left out, plants listed for Thailand and Vietnam", f"{lao_dom_ratio:.1f}", "Yes"]])
 
@@ -619,30 +711,64 @@ table("table_trade.tex", "p{1.8cm}p{1.5cm}p{1.8cm}p{1.9cm}p{1.8cm}p{1.5cm}p{2.2c
         small(abs(M[s]['net_imports']) / M[s]['max_twh']) if M[s]["max_twh"] else "no link",
         f"{M[s]['max_twh20']:.1f}", f"{nat_twh[s]:.2f}" if s in nat_twh else "-"] for s in trade_states])
 
-table("table_national.tex", "p{2.3cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.8cm}p{1.8cm}p{2.0cm}p{1.8cm}",
+NAT = [[m["state"], f"{m['total']:.2f}", small(m['renewables']), small(m['solar_wind']), f"{m['ratio']:.1f}",
+        f"{m['ratio_re']:.1f}", f"{m['ratio_re_x']:.1f}", f"{m['ratio_vre']:,.1f}"] for m in members]
+table("table_national_full.tex", "p{2.3cm}p{1.6cm}p{1.6cm}p{1.6cm}p{1.8cm}p{1.8cm}p{2.0cm}p{1.8cm}",
       ["Member state", "Installed GW", "Renew. GW", "Solar+wind GW", "Import links / installed (%)",
-       "Export links / renew. (%)", "Two-way links / renew. (%)", "Export links / solar+wind (%)"],
-      [[m["state"], f"{m['total']:.2f}", small(m['renewables']), small(m['solar_wind']), f"{m['ratio']:.1f}",
-        f"{m['ratio_re']:.1f}", f"{m['ratio_re_x']:.1f}", f"{m['ratio_vre']:,.1f}"] for m in members])
+       "Export links / renew. (%)", "Two-way links / renew. (%)", "Export links / solar+wind (%)"], NAT)
+table("table_national.tex", "p{3.0cm}p{2.2cm}p{2.2cm}p{3.4cm}p{3.4cm}",
+      ["Member state", "Installed GW", "Renew. GW", "Import links / installed (%)", "Export links / renew. (%)"],
+      [[r[0], r[1], r[2], r[4], r[5]] for r in NAT])
 
-table("table_matrix.tex", "p{5.6cm}p{2.2cm}rrrp{3.8cm}",
-      ["Basis", "Category", "Malaysia MW", "Total MW", "Share (%)", "Comparison"],
-      [[a, b, f"{n:,.0f}", f"{d:,.0f}", f"{100 * n / d:.1f}", c] for a, b, n, d, c in comparisons])
-
-table("table_template.tex", "p{1.7cm}p{1.15cm}p{1.6cm}p{1.75cm}p{1.2cm}p{1.6cm}p{0.95cm}p{1.6cm}p{1.45cm}p{1.45cm}",
-      ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Source, date"],
-      [["Peninsular - Singapore", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "EMA Oct 2022; ACE 2025; AIMS III 2021; ACE Sep 2024 (as 525 + 525)"],
-       ["Thailand - Peninsular, HVAC", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", "80", "Line capacity", "Existing, 1980", "ACE Sep 2024"],
-       ["Thailand - Peninsular, HVDC", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", "300", "Line capacity", "Existing, 2002; expiry 2027", "ACE Sep 2024"],
-       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "System mix", "230", "Contractual export ceiling", "Existing, 2015", "ACE Sep 2024"],
-       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "ACE Sep 2024"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", "EGAT 2025"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", "EGAT 2025"],
-       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix", f"{base[LC]:,.0f}", "Maximum capacity", "Existing, 2019", "ACE Sep 2024; AIMS III 2021"],
-       ["Sarawak - Sabah", "Domestic", "Grid-to-grid", "Purchase", "Into Sabah", "System mix", "up to 50", "Contractual", "In use since Dec 2025", "BIMP 2026"]])
+Q24 = [d for k, d in season.items() if k[:4] == "2024"]
+qr = lambda k: f"{min(d[k] for d in Q24):.1f} to {max(d[k] for d in Q24):.1f}"
+table("table_template.tex", "p{1.6cm}p{0.95cm}p{1.65cm}p{1.45cm}p{1.2cm}p{1.6cm}p{0.95cm}p{1.45cm}p{1.35cm}p{1.65cm}p{1.2cm}",
+      ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year; range of quarters (TWh)", "Source, date"],
+      [["Peninsular - Singapore", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "Total not published; 0.27 under LTMS-PIP phase 1, 2022-2024", "EMA 2022; ACE 2024, 2025; AIMS III 2021"],
+       ["Thailand - Peninsular", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
+       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "Hydropower (BIMP-EAGA)", "230", "Contractual export ceiling", "Existing, 2015", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
+       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "Not reported separately", "ACE 2024"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {years[-1]['hydro']:.1f}, 2024; {qr('other')}*", "EGAT 2025; Banpu Power 2026"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024; {qr('hongsa')}", "EGAT 2025; Banpu Power 2026"],
+       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", f"{base[LC]:,.0f}", "Maximum capacity", "Existing, 2019", "0.01 booked as imports, 2024", "ACE 2024; AIMS III 2021; EAC 2025"],
+       ["Sarawak - Sabah", "Domestic", "Grid-to-grid", "Purchase", "Into Sabah", "System mix", "up to 50", "Not stated", "In use since Dec 2025", "Not yet published", "BIMP 2026"]])
 
 # ------------------------------------------------ Figure 1: import links relative to installed capacity
 nat_show = sorted([m for m in members if m["mw24"] or m["mw20"]], key=lambda m: max(m["ratio"], m["ratio20"]))
+fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.0), gridspec_kw=dict(width_ratios=(1, 1.45)))
+ax = axes[0]
+BARS = [a for a in annual if a["cf"] is not None]
+XB = range(len(BARS))
+ax.bar(XB, [a["cf"] for a in BARS], width=0.7, color="#2a78d6")
+for i, a in enumerate(BARS):
+    ax.text(i, a["cf"] + 1.5, f"{a['cf']:.0f}", ha="center", va="bottom", fontsize=7.5, color="#1a1a1a")
+ax.set_title("(a) Relative to contracted capacity, %", fontsize=9, loc="left")
+ax.set_ylim(0, 100)
+ax.set_xticks(list(XB), [a["year"] for a in BARS])
+ax = axes[1]
+QS = list(season)
+XS = [i + 0.5 * (int(q[:4]) - 2024) for i, q in enumerate(QS)]
+bottom = [0.0] * len(QS)
+for k, color, label in (("hongsa", "#eb6834", "Hongsa coal plant, all output"), ("other", "#2a78d6", "Other imports (at least)")):
+    v = [season[q][k] for q in QS]
+    ax.bar(XS, v, bottom=bottom, width=0.74, color=color, edgecolor="white", linewidth=1.5, label=label)
+    for i, x in enumerate(v):
+        ax.text(XS[i], bottom[i] + x / 2, f"{x:.1f}", ha="center", va="center", fontsize=7, color="#1a1a1a")
+    bottom = [a + b for a, b in zip(bottom, v)]
+ax.set_title("(b) By quarter, TWh", fontsize=9, loc="left")
+ax.set_ylim(0, 16.5)
+ax.set_xticks(XS, [q[4:] + ("\n" + q[:4] if q[4:] == "Q1" else "") for q in QS])
+ax.legend(fontsize=7.5, frameon=False, loc="upper left", ncols=2)
+for ax in axes:
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.tick_params(labelsize=8, length=0)
+    ax.grid(axis="y", color="#e5e5e5", linewidth=0.6)
+    ax.set_axisbelow(True)
+fig.tight_layout()
+fig.savefig(FIG / "fig_season.pdf", bbox_inches="tight")
+fig.savefig(FIG / "fig_season.png", dpi=400, bbox_inches="tight")
+plt.close(fig)
+
 fig, ax = plt.subplots(figsize=(6.3, 3.4))
 for k, offset, color, label in (("ratio", 0.2, "#2166ac", "2024 grid-to-grid import links"),
                                 ("ratio20", -0.2, "#b2182b", "2020 status table as published, either direction")):

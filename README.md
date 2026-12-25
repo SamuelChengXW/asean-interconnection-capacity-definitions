@@ -40,11 +40,16 @@ redistributed here.
 | `egat_neighbour_plants_2024.csv` | Lao plants contracted to Thailand, operating and future | Electricity Generating Authority of Thailand (EGAT), Annual Report 2024, p. 158 |
 | `egat_trade_2024.csv`, `egat_trade_2023.csv`, `egat_trade_years.csv` | EGAT purchases and sales by country, 2019, 2020, 2023, 2024 | EGAT, Annual Reports 2020 and 2024 |
 | `vietnam_lao_plants_2025.csv`, `vietnam_lao_plants_table2_only.csv` | Lao plants connected to Vietnam, and two marked as operating in only one part of the source | [Power Engineering Consulting JSC 2](https://pecc2.com/en/ky-1-giai-phap-nhap-khau-dien-bai-toan-dau-noi-va-giai-toa-cong-suat.html) (in Vietnamese) |
+| `egat_trade_2025.csv` | EGAT purchases and sales by country, 2025 | EGAT, [Annual Report 2025](https://www.egat.co.th/home/en/wp-content/uploads/2026/06/EGAT_AR_EN_2025_260624.pdf), pp. 133-134 |
+| `hongsa_generation.csv`, `hongsa_quarterly.csv` | Net generation of the Hongsa coal plant, by year 2018-2025 and by quarter 2024 to 3Q 2026 | Banpu Power and Banpu factsheets; the issue used is named in each row ([factsheet page](https://www.banpupower.com/investor-relations/investor-starter-kit/factsheet/)) |
+| `thailand_imports_2018_2025.csv`, `thailand_monthly_2024_2026.csv` | Thailand's import capacity and imports by year; imports and generation by month | EPPO electricity statistics, Tables 5.1-1Y, 5.2-1Y and 5.2-2 |
 | `link_use.csv` | Recorded trade on other grid-to-grid links | Energy Commission handbook, p. 81; Electricity Authority of Cambodia, Salient Features until December 2024 |
 
-Tables that the paper mentions but does not print are in `04-analysis/output/`: `table_reconcile.tex` (column
-sums of the 2024 table), `table_sensitivity.tex` (national ratios), `table_trade.tex` (trade by state) and
-`table_coverage.tex` (progress by state). `figures/fig_state_shares.pdf` shows regional shares by state.
+Tables that the paper mentions but does not print are in `04-analysis/output/`: `table_bridge.tex` (from the 2020
+total to the 2025 total), `table_progress_full.tex` and `table_coverage.tex` (progress, all cases and by state),
+`table_reconcile.tex` (column sums of the 2024 table), `table_sensitivity.tex` and `table_national_full.tex`
+(national ratios), `table_trade.tex` and `table_use.tex` (trade by state and by link), `table_matrix.tex` and
+`table_share_steps.tex` (Malaysia's regional share). `figures/fig_season.pdf` is Figure 1 of the paper.
 
 ## Licence
 
