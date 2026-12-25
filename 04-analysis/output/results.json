@@ -24,69 +24,1015 @@
  "restated": 7102.0,
  "progress": [
   [
-   "2020 table; the two Lao PDR borders left out",
-   1685.0,
-   6147.0,
-   27.411745566943225,
-   "Matched (inferred)"
-  ],
-  [
-   "2020 table; same, also without Lao PDR-Cambodia",
-   1485.0,
-   5841.0,
-   25.423728813559322,
-   "Matched (inferred)"
-  ],
-  [
-   "Grid-to-grid 2024; the same two borders left out",
+   "Renewable scenario, two Lao PDR borders left out",
    1915.0,
    6147.0,
    31.153408166585326,
-   "Matched"
-  ],
-  [
-   "Same, also without Lao PDR-Cambodia (disputed)",
-   1615.0,
-   5841.0,
-   27.649375107002225,
-   "Matched"
-  ],
-  [
-   "Grid-to-grid 2024; two borders left out, Singapore link at 1,000 MW",
-   2390.0,
-   6147.0,
    38.880754839759234,
-   "Matched"
+   "Like for like (inferred)"
   ],
   [
-   "Grid-to-grid; Lao borders held at present grid-to-grid",
+   "Same, two Lao PDR borders kept at present grid-to-grid",
    2870.0,
    7102.0,
    40.411151788228665,
-   "Matched (assumed)"
+   47.099408617290905,
+   "Like for like (inferred)"
   ],
   [
-   "Combined, 2020 status table",
+   "First case, Lao PDR-Cambodia also left out (lowest)",
+   1615.0,
+   5841.0,
+   27.649375107002225,
+   35.781544256120526,
+   "Like for like (inferred)"
+  ],
+  [
+   "First case, Thailand-Myanmar also left out",
+   1915.0,
+   5228.0,
+   36.62968630451415,
+   45.71537872991584,
+   "Like for like (inferred)"
+  ],
+  [
+   "Second case, Thailand-Myanmar left out, Vietnam-Cambodia at 400 MW (highest)",
+   3070.0,
+   6183.0,
+   49.65227235969594,
+   57.33462720362284,
+   "Like for like (inferred)"
+  ],
+  [
+   "Optimum Case, two Lao PDR borders left out",
+   1915.0,
+   6049.0,
+   31.65812530996859,
+   39.51066291949083,
+   "Like for like (inferred)"
+  ],
+  [
+   "Base Case, two Lao PDR borders left out",
+   1915.0,
+   2720.0,
+   70.40441176470588,
+   87.86764705882354,
+   "Like for like (inferred)"
+  ],
+  [
+   "ACE's own 2040 column, all cross-border links",
+   2870.0,
+   13007.0,
+   22.06504190051511,
+   25.716921657569003,
+   "Grid-to-grid as printed"
+  ],
+  [
+   "2020 table, two Lao PDR borders left out",
+   1685.0,
+   6147.0,
+   27.411745566943225,
+   null,
+   "Like for like (inferred)"
+  ],
+  [
+   "2020 table as published, all borders",
    7650.0,
    12112.0,
    63.160501981505945,
-   "Matched (inferred)"
+   null,
+   "Mainly export plants"
   ],
   [
-   "Grid-to-grid over the cross-border scenario, all borders",
+   "2024 table, all borders",
    2870.0,
    12112.0,
    23.695508586525758,
+   27.617239101717306,
    "Mismatched"
   ],
   [
-   "APAEC 2025 total over the cross-border scenario, all borders",
+   "APAEC 2025 total, all borders",
    10200.0,
    12112.0,
    84.21400264200793,
+   null,
    "Not verifiable"
   ]
  ],
+ "combos": [
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 31.153408166585326
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 40.411151788228665
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 36.62968630451415
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 46.417596635937244
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 27.649375107002225
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 37.81636256621542
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 32.81186509548964
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 43.7297941126425
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 34.40702781844802
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 43.22725992678119
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 40.45524100994644
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 49.65227235969594
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 31.073446327683616
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 40.75927015891701
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 36.87525396180415
+  },
+  {
+   "case": "RE Target",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 47.13289093074698
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 38.880754839759234
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 47.099408617290905
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 45.71537872991584
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 54.099951479864146
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 35.781544256120526
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 44.80576809888169
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 42.46241365298659
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 51.81214905564063
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 42.13437449162193
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 49.91551675584343
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 49.54093343534812
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 57.33462720362284
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 39.20561547680192
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 47.74867569158329
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 46.525802519301095
+  },
+  {
+   "case": "RE Target",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 55.21524587374511
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 39.69415975272491
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 47.803435651929036
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 46.67176740627391
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 54.90862041080382
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 36.63756206129087
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 45.54149499705709
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 43.47826086956522
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 52.66292326016675
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 42.94777940458761
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 50.61954379048156
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 50.4973221117062
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 58.14329613456251
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 40.06163328197226
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 48.48440258975868
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 47.54164973587972
+  },
+  {
+   "case": "RE Target",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 56.06602007827123
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 31.65812530996859
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 40.976584808680755
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 36.42069227843287
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 46.1934653146628
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 28.091842059488606
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 38.33532219570406
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 32.573618394513915
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 43.46355487907999
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 34.96445693503058
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 43.83209594517419
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 40.2244199315329
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 49.41252213101561
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 31.570707949208558
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 41.31861575178998
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 36.60750302541347
+  },
+  {
+   "case": "Optimum",
+   "sg": 0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 46.84593269068155
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 39.51066291949083
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 47.758423757852654
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 45.45454545454545
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 53.838725253500726
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 36.354148547573494
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 45.42064439140812
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 42.15409439290036
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 51.49670218163369
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 42.81699454455282
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 50.61393489434609
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 49.25827310764549
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 57.05778206985353
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 39.83301443729344
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 48.403937947494036
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 46.18797902379992
+  },
+  {
+   "case": "Optimum",
+   "sg": 475.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 54.879079993235244
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 40.33724582575633
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 48.472301541976016
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 46.40547736782047
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 54.64348945758893
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 37.22386502000348
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 46.16646778042959
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 43.16256555062525
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 52.34229663453408
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 43.64357745081832
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 51.32781267846945
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 50.2092050209205
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 0,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 57.86254627394173
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 0,
+   "pct": 40.70273090972343
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 0,
+   "held": 1,
+   "pct": 49.14976133651551
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 0,
+   "pct": 47.19645018152481
+  },
+  {
+   "case": "Optimum",
+   "sg": 525.0,
+   "vc": 200.0,
+   "no_lc": 1,
+   "no_mm": 1,
+   "held": 1,
+   "pct": 55.72467444613563
+  }
+ ],
+ "over_half": 21,
+ "matched_part": 50.751321003963014,
+ "combo_range": [
+  27.649375107002225,
+  58.14329613456251
+ ],
+ "vn": {
+  "hydro": 1091.0,
+  "wind": 600.0,
+  "early": 540.0,
+  "n": 10,
+  "total": 1691.0,
+  "all": 7625.9,
+  "renewable": 6152.9,
+  "ren_share": 80.68424710525971,
+  "over_g2g": 2.1438675958188154
+ },
+ "opt_req": 6049.0,
+ "egat": {
+  "gap2020": 6.399999999999636,
+  "gap2020_pct": 0.11806811054126953,
+  "growth": 514.2999999999993,
+  "hydro": 4461.9,
+  "coal": 1473.0,
+  "hydro_share": 75.18071071121669,
+  "new_ppa": 3407.3,
+  "n": 9,
+  "g2g_max": 8.38872,
+  "times": 4.271488379633603,
+  "outside": 27.4436,
+  "outside_share": 76.58895656212046,
+  "con_max": 52.132161599999996,
+  "con_use": 68.73361644762493,
+  "coal_max": 12.938832,
+  "hydro_min": 22.893488000000005,
+  "hydro_min_share": 63.89061048796171,
+  "hydro_over_g2g": 4.672146596858639,
+  "hydro_min2": 14.504768,
+  "hydro_min2_share": 40.47956705008215,
+  "kh_use": 27.45081967213115,
+  "my_flow": 208.93,
+  "my_max": 3337.92,
+  "my_use": 6.259287220784201,
+  "later": 9342.2,
+  "sale_use": 29.30470918090007,
+  "ppa_points": 15.362037871956717
+ },
  "cross2040": 22180.0,
  "cross2040_matched": 11753.0,
  "cov2040": 16.293712243682464,
@@ -790,10 +1736,216 @@
   "apaec": -28.419587347133977
  },
  "median24": 22.21254355400697,
+ "rise_up": 705.0,
+ "built_up": 505.0,
+ "built_up_share": 71.63120567375887,
+ "lao_hydro_share": 43.03797004385977,
+ "hydro23": [
+  19.84028,
+  60.59255259628094,
+  11.474480000000003,
+  35.04325709692474
+ ],
+ "times23": 3.9140022472447344,
+ "ace2040": 13007.0,
+ "missing": [
+  [
+   "Peninsular Malaysia - Sumatera",
+   1067.0,
+   0,
+   1067.0,
+   0.0,
+   "600 (TBC)"
+  ],
+  [
+   "Thailand - Myanmar",
+   919.0,
+   0,
+   919.0,
+   0.0,
+   "365"
+  ],
+  [
+   "Singapore - Sumatera",
+   843.0,
+   0,
+   843.0,
+   0.0,
+   "3,400 (as Batam-Singapore); 1,600 on profile page"
+  ],
+  [
+   "Lao PDR - Myanmar",
+   306.0,
+   30.0,
+   276.0,
+   300.0,
+   "100-600"
+  ],
+  [
+   "East Sabah - North Kalimantan",
+   158.0,
+   0,
+   158.0,
+   0.0,
+   "TBC"
+  ],
+  [
+   "Philippines - Sabah",
+   147.0,
+   0,
+   147.0,
+   0.0,
+   "500; 196 (TBC) on profile page"
+  ],
+  [
+   "Vietnam - Cambodia",
+   328.0,
+   200.0,
+   128.0,
+   200.0,
+   "TBC"
+  ],
+  [
+   "Thailand - Cambodia",
+   351.0,
+   250.0,
+   101.0,
+   230.0,
+   "650"
+  ],
+  [
+   "Sarawak - Brunei",
+   62.0,
+   0,
+   62.0,
+   30.0,
+   "TBC"
+  ],
+  [
+   "Peninsular Malaysia - Singapore",
+   1050.0,
+   1000.0,
+   50.0,
+   1050.0,
+   "TBC"
+  ],
+  [
+   "Lao PDR - Cambodia",
+   306.0,
+   300.0,
+   6.0,
+   300.0,
+   "TBC"
+  ],
+  [
+   "Thailand - Peninsular Malaysia",
+   380.0,
+   380.0,
+   0.0,
+   380.0,
+   "TBC"
+  ],
+  [
+   "Sarawak - West Kalimantan",
+   230.0,
+   230.0,
+   0.0,
+   230.0,
+   "TBC"
+  ]
+ ],
+ "missing_total": 3757.0,
+ "top3": 2829.0,
+ "top3_pct": 75.29944104338568,
+ "top3_sg525": 66.84782608695652,
+ "top2_nomm": 67.30091613812544,
+ "pdp_need": 835.0,
+ "pdp_built": 60.47904191616767,
+ "pdp_built_table": 3.592814371257485,
+ "top3_extra": 82.5503355704698,
+ "years": [
+  {
+   "year": "2019",
+   "buy": 25407.09,
+   "lao_sale": 1316.51,
+   "lao_sale_use": 15.736809390614168,
+   "times": 3.0370185756293484,
+   "use": 53.50611998166305,
+   "hydro": 12.50361,
+   "hydro_pct": 49.213073988402456,
+   "hydro2_pct": 16.28604456472583,
+   "my": 254.52999999999997,
+   "my_use": 7.646298966594568,
+   "kh": 942.01,
+   "kh_use": 43.01415525114155
+  },
+  {
+   "year": "2020",
+   "buy": 29446.64,
+   "lao_sale": 1375.4,
+   "lao_sale_use": 16.395826776909942,
+   "times": 3.5102661669479964,
+   "use": 61.84378462597012,
+   "hydro": 16.507807999999997,
+   "hydro_pct": 56.06007340735649,
+   "hydro2_pct": 27.5722051819834,
+   "my": 736.15,
+   "my_use": 22.054153484804907,
+   "kh": 16.24,
+   "kh_use": 0.7395264116575591
+  },
+  {
+   "year": "2023",
+   "buy": 32743.76,
+   "lao_sale": 1648.76,
+   "lao_sale_use": 19.708336321690695,
+   "times": 3.9140022472447344,
+   "use": 62.98121528785189,
+   "hydro": 19.84028,
+   "hydro_pct": 60.59255259628094,
+   "hydro2_pct": 35.04325709692473,
+   "my": 98.05000000000001,
+   "my_use": 2.945505888007691,
+   "kh": 7.02,
+   "kh_use": 0.32054794520547947
+  },
+  {
+   "year": "2024",
+   "buy": 35832.32,
+   "lao_sale": 2458.29,
+   "lao_sale_use": 29.304709180900062,
+   "times": 4.2714883796336025,
+   "use": 68.73361644762491,
+   "hydro": 22.893487999999998,
+   "hydro_pct": 63.89061048796171,
+   "hydro2_pct": 40.47956705008215,
+   "my": 208.93,
+   "my_use": 6.259287220784201,
+   "kh": 602.82,
+   "kh_use": 27.45081967213115
+  }
+ ],
+ "bridge": [
+  7650.0,
+  507.89999999999964,
+  553.0,
+  955.0,
+  230.0
+ ],
+ "bridge_sum": 9895.9,
+ "bridge_gap": 304.10000000000036,
+ "pdp_req": 2720.0,
+ "later_req": 7074.0,
+ "pdp_extra": 3427.0,
+ "vn_alt": [
+  21,
+  7696.9,
+  80.86242513219608
+ ],
  "new_share_lc": 2.9802842732691426,
  "vietnam_re_share": 45.810096941061644,
- "lao_dom_ratio": 16.5386379816835,
- "lao_dedicated": 6473.0,
+ "lao_dom_ratio": 18.290264389123365,
+ "lao_dedicated": 7026,
  "kh_dom_ratio": 17.173524150268335,
  "kh_dom_combined": 28.903654485049834,
  "link_max_twh": 2.6352,
@@ -801,14 +1953,6 @@
  "kh_noexcess_ratio": 11.573650503202195,
  "lao_dom_ratio_low": 13.195424793885392,
  "kh_dom_noexcess_ratio": 12.931254791719908,
- "peak_ratio": {
-  "Thailand": 4.045454545454546,
-  "Myanmar": 0.6666666666666666,
-  "Lao PDR": 59.6875,
-  "Cambodia": 50.0,
-  "Singapore": 6.907894736842105,
-  "Brunei": 0.0
- },
  "malaysia_official_gw": 37.4223,
  "union_projects": 9
 }

@@ -36,6 +36,15 @@ redistributed here.
 | `published_totals.csv` | Regional totals | The two documents above, [ASEAN Power Grid Updates 2025](https://aseanenergy.org/publications/asean-power-grid-updates-2025) and [APAEC 2026-2030](https://aseanenergy.org/publications/asean-plan-of-action-for-energy-cooperation-apaec-2026-2030) |
 | `ember_2020_2024.csv` | Fossil and nuclear capacity (total less renewables) and net imports | [Ember, Yearly electricity data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, retrieved 2026-12-24 |
 | `irena_2020_2024.csv` | Renewable, solar and wind capacity, 2020 and 2024 | [IRENA, Renewable Capacity Statistics 2025](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2025/Mar/IRENA_DAT_RE_Capacity_Statistics_2025.pdf) |
+| `aims3_2025_optimum.csv`, `aims3_2025_base.csv` | Optimum Case and Base Case, 2025, by link | AIMS III Phase 1 and 2 Summary Report, Table 3-16 |
+| `egat_neighbour_plants_2024.csv` | Lao plants contracted to Thailand, operating and future | Electricity Generating Authority of Thailand (EGAT), Annual Report 2024, p. 158 |
+| `egat_trade_2024.csv`, `egat_trade_2023.csv`, `egat_trade_years.csv` | EGAT purchases and sales by country, 2019, 2020, 2023, 2024 | EGAT, Annual Reports 2020 and 2024 |
+| `vietnam_lao_plants_2025.csv`, `vietnam_lao_plants_table2_only.csv` | Lao plants connected to Vietnam, and two marked as operating in only one part of the source | [Power Engineering Consulting JSC 2](https://pecc2.com/en/ky-1-giai-phap-nhap-khau-dien-bai-toan-dau-noi-va-giai-toa-cong-suat.html) (in Vietnamese) |
+| `link_use.csv` | Recorded trade on other grid-to-grid links | Energy Commission handbook, p. 81; Electricity Authority of Cambodia, Salient Features until December 2024 |
+
+Tables that the paper mentions but does not print are in `04-analysis/output/`: `table_reconcile.tex` (column
+sums of the 2024 table), `table_sensitivity.tex` (national ratios), `table_trade.tex` (trade by state) and
+`table_coverage.tex` (progress by state). `figures/fig_state_shares.pdf` shows regional shares by state.
 
 ## Licence
 
