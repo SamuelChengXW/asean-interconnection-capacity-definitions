@@ -566,16 +566,23 @@ vdate = lambda f: sum(float(r["mw"]) for r in vnl if f(year(r)))
 GEN24 = 5934.9                                              # generation-to-grid, Thailand-Lao PDR, ACE Project Profiles 2024 p. 21
 assert abs(GEN24 - (hydro + coal)) < 0.05
 pv = next(float(r["mw"]) for r in lines26 if r["line"] == "Ban Hat - Preah Vihear")
+# service dates of the Vietnam lines: ACE's year, corrected where the Vietnamese utility or the owner reports otherwise
+vd = {r["line"]: r for r in read("vietnam_line_dates.csv")}
+assert set(vd) == {r["line"] for r in vnl}
+after = lambda r: vd[r["line"]]["after_2024_table"] == "yes"
+WIND = ("Monsoon - Thanh My", "Truong Son - Do Luong", "Savan 1 - Lao Bao")
+vsum = lambda f: sum(float(r["mw"]) for r in vnl if f(r))
 parts = [("Export capacity on the Thai border that ACE already reported in 2024", GEN24, "old"),
-         ("Vietnam rows dated 2013 to 2023", vdate(lambda y: y < 2024), "old"),
+         ("Vietnam lines in service by 2023", vsum(lambda r: not after(r)), "old"),
          ("Lao PDR-Cambodia line dated 2017", pv, "old"),
          ("New values for lines dated 2009 and 2019", up26[LC] - base[LC] - pv + up26[VC] - base[VC], "value"),
-         ("Vietnam rows dated 2024", vdate(lambda y: y == 2024), "open"),
-         ("Vietnam rows dated 2025 and 2026", vdate(lambda y: y > 2024), "new"),
+         ("Vietnam lines for hydropower, in service after the 2024 table", vsum(lambda r: after(r) and r["line"] not in WIND), "new"),
+         ("Vietnam lines for wind farms, in service after the 2024 table", vsum(lambda r: after(r) and r["line"] in WIND), "new"),
          ("Excess of the 2020 masterplan entry over EGAT contracts, carried over", up26[TL] - base[TL] - GEN24, "rest")]
 RISE = T26 - T24
 assert abs(sum(v for _, v, _ in parts) - RISE) < 1e-6
-kind = {k: sum(v for _, v, c in parts if c == k) for k in ("old", "value", "open", "new", "rest")}
+kind = {k: sum(v for _, v, c in parts if c == k) for k in ("old", "value", "new", "rest")}
+assert kind["new"] == 2300                                  # equals the remark in Updates 2026: "2300 MW completed between 2024 and 2026"
 # the same tables with the export lines on the two borders taken out, 955 MW of grid-to-grid lines kept
 gen26 = up26[TL] - base[TL] + up26[LV]
 like26 = {**up26, TL: base[TL]}
@@ -612,17 +619,17 @@ editions = dict(T26=T26, P26=P26, rise=RISE, parts=parts, kind=kind, pct={k: 100
                 cat_points=[MY(like26) - MY(up26), B - split_first], total_points=B - MY(up26), half26=MY(up26) / 2,
                 prog=dict(all24=100 * T24 / required, all26=100 * T26 / required, lao=100 * (up26[TL] + up26[LV]) / lao_borders, other_mw=T26 - up26[TL] - up26[LV],
                           other=100 * (T26 - up26[TL] - up26[LV]) / M_R, other24=100 * M_E / M_R, other_cap=100 * sum(min(up26.get(NAMES[r["no"]], 0), mw(r, "mw")) for r in cross if r["no"] not in ("9", "10")) / M_R, unbuilt=top3, other_req=M_R, lao_req=lao_borders),
-                ceiling24=base[TL] * HOURS / 1e6, ceiling26=up26[TL] * HOURS / 1e6, coal_in_entry=100 * coal / up26[TL], two_wind=MY({**like26, LV: sum(float(r["mw"]) for r in vnl if pw[r["line"]]["status"] != "operating")}))
+                ceiling24=base[TL] * HOURS / 1e6, ceiling26=up26[TL] * HOURS / 1e6, coal_in_entry=100 * coal / up26[TL])
 # --- how the Thai entry of 2026 is made up, the 2,300 MW remark, and like-for-like progress
 nt1 = next(float(r["contracted_mw"]) for r in read("egat_neighbour_plants_2024.csv") if r["plant"] == "Nam Theun 1")
 future = {r["plant"]: float(r["contracted_mw"]) for r in read("egat_neighbour_plants_2024.csv")}
 assert round(status2020[TL] + nt1 + base[TL]) == up26[TL] == 6896 and round(future["Luang Prabang"] + future["Pak Lay"]) == 2163
 ACE_VN_RECENT = 2300.0                                      # Updates 2026, remark: "2300 MW completed between 2024 and 2026"
 like_lao = up26[TL] + up26[LV] - base[TL]                   # the scenario's Thai entry has no grid-to-grid lines either
-old_export, new_export = up26[TL] - base[TL] + parts[1][1], editions["vn_24_26"]
+old_export, new_export = up26[TL] - base[TL] + parts[1][1], kind["new"]
 o_, m_, m1 = editions["prog"]["other_mw"], M_R, malaysia(base)
 editions.update(
-    nt1=nt1, recent_pct=100 * ACE_VN_RECENT / RISE, old_pct_alt=100 * (kind["old"] + editions["vn_24_26"] - ACE_VN_RECENT) / RISE,
+    nt1=nt1, recent_pct=100 * ACE_VN_RECENT / RISE, upper_pct=100 * (kind["new"] + kind["value"] + pv) / RISE,
     prog_like=dict(all=100 * (T26 - base[TL]) / required, lao=100 * like_lao / lao_borders, other_sg=100 * (o_ + SGX) / m_,
                    other_cap_sg=editions["prog"]["other_cap"] + 100 * SGX / m_, y2040=100 * T26 / R2040),
     share_old_only=100 * m1 / (T24 + old_export), share_new_only=100 * m1 / (T24 + new_export),
@@ -635,6 +642,116 @@ assert pdp["9"] == mw(next(r for r in cross if r["no"] == "9"), "mw") == status2
 editions["base25"] = dict(req=pdp_req, pct=100 * sum(out26.values()) / pdp_req, pct_sg=100 * (sum(out26.values()) + SGX) / pdp_req,
                           cap=100 * cap(out26) / pdp_req, cap_sg=100 * cap({**out26, SG: out26[SG] + SGX}) / pdp_req)
 editions["sep26"] = ceiling["2026SEP"]
+# --- the three editions restated on one rule: each asset once, in service at the cut-off, by category and fuel
+early = sum(float(r["mw"]) for r in read("thailand_lao_lines.csv") if int(r["commercial_operation"]) <= 2010)
+g20 = sum(v for k, v in status2020.items() if k not in (TL, LV))
+# constant ratings: every line at its value in Updates 2026, in each edition at whose date it was in service (ACE's years of operation)
+fixed = {k: v for k, v in like26.items() if k != TL}
+c20 = sum(v for k, v in fixed.items() if k != "Lao PDR - Myanmar")          # the line to Myanmar dates from 2022, all others from 2019 or earlier
+assert next(r for r in lines26 if r["connection"] == "Lao PDR - Myanmar")["commercial_operation"] == "2022"
+assert all(year(r) <= 2019 for r in lines26 if r["connection"] in fixed and r["connection"] != "Lao PDR - Myanmar")
+c24 = sum(fixed.values()) + base[TL]
+plant = lambda f: sum(float(pw[r["line"]]["plant_mw"]) for r in vnl if f(r))
+st = {"2020": plant(lambda r: year(r) <= 2020), "2024": plant(lambda r: not after(r)), "2026": plant(lambda r: True)}   # stations to Vietnam
+restate, asrated = {}, {}
+# ACE names the line to Stung Treng as grid-to-grid in both editions, apart from Don Sahong's own link (2024 p. 32, 2026 p. 45)
+KH = next(float(r["mw"]) for r in lines26 if r["line"].startswith("Ban Hat - Stung"))
+m_ = malaysia(up26)
+for out, y, (glo, ghi), th_all, vnh, vnw, m in (
+        (asrated, "2020", (g20 + early, g20 + base[TL]), EGAT2020, status2020[LV], 0.0, m_2020),
+        (asrated, "2024", (T24, T24), hydro + coal, parts[1][1], 0.0, m_base),
+        (asrated, "2026", (sum(like26.values()),) * 2, hydro + coal, parts[1][1] + parts[4][1], parts[5][1], m_),
+        (restate, "2020", (c20 + early, c20 + base[TL]), EGAT2020, status2020[LV], 0.0, m_),
+        (restate, "2024", (c24, c24), hydro + coal, parts[1][1], 0.0, m_),
+        (restate, "2026", (c24, c24), hydro + coal, parts[1][1] + parts[4][1], parts[5][1], m_)):
+    ex = th_all + vnh + vnw
+    out[y] = dict(grid=[glo, ghi], th_hydro=th_all - coal, coal=coal, vn_hydro=vnh, vn_wind=vnw, export_re=ex - coal, all=[glo + ex, ghi + ex],
+                      share_grid=[100 * m / ghi, 100 * m / glo], share_all=[100 * m / (ghi + ex), 100 * m / (glo + ex)])
+assert abs(restate["2026"]["all"][0] - (T26 - parts[6][1])) < 1e-6 and abs(restate["2026"]["all"][0] - asrated["2026"]["all"][0]) < 1e-6
+one = lambda v: v[0] if isinstance(v, list) else v
+grow = lambda d: {k: 100 * (one(d["2026"][k]) / one(d["2024"][k]) - 1) for k in ("all", "grid", "export_re")}
+editions["restate"], editions["asrated"] = restate, asrated
+editions["restate_growth"], editions["asrated_growth"] = grow(restate), grow(asrated)
+re_st = {y: hydro + st[y] for y in ("2024", "2026")}                                                       # renewable export, stations on both borders
+all_st = {y: c24 + hydro + coal + st[y] for y in ("2024", "2026")}
+kh_line = KH
+editions["stations"] = dict(re=re_st, new=st["2026"] - st["2024"], re_growth=100 * (re_st["2026"] / re_st["2024"] - 1), all_growth=100 * (all_st["2026"] / all_st["2024"] - 1),
+                            new_hydro=plant(lambda r: after(r) and r["line"] not in WIND), vn=st)
+editions["kh_moved"] = dict(line=kh_line, grid=c24 - kh_line, share=100 * m_ / (c24 - kh_line),
+                            re_growth=100 * ((restate["2026"]["export_re"] + kh_line) / (restate["2024"]["export_re"] + kh_line) - 1))   # with the Cambodian line as export
+# progress of 2026 against the 2025 case of two scenarios, one variant per row
+x_all, x_oth, x_lao, pdp_all = T26, sum(out26.values()), like_lao, pdp_req + lao_borders
+E_, Pk = editions["prog"], editions["prog_like"]
+# the 2040 column of ACE's 2024 table: 700 and 625 MW on the two Lao borders, where the masterplan has 5,427 and 5,000
+col40 = {NAMES[r["no"]]: mw(r, "aims3_2040_mw") for r in projects if r["no"] not in INTERNAL}
+assert sum(col40.values()) == ace2040 == 13007 and (col40[TL], col40[LV]) == (700, 625)
+re40 = {r["no"]: mw(r, "aims3_re_target_2040_mw") for r in read("aims3_2040_re_target.csv")}
+assert (re40["9"], re40["10"]) == (5427, 5000)
+o40 = ace2040 - col40[TL] - col40[LV]
+cap40 = lambda d: 100 * sum(min(v, col40.get(k, 0)) for k, v in d.items()) / o40
+up_sg = {**out26, SG: out26[SG] + SGX}
+progress26 = [("All borders, as published", x_all, E_["all26"], 100 * x_all / pdp_all, 100 * x_all / ace2040),
+              ("All borders, less 955 MW", x_all - base[TL], Pk["all"], 100 * (x_all - base[TL]) / pdp_all, None),
+              ("Grid-to-grid lines only", c24, None, None, 100 * c24 / ace2040),
+              ("Two Lao borders, less 955 MW", x_lao, Pk["lao"], 100 * x_lao / lao_borders, None),
+              ("Other borders, as tabulated", x_oth, E_["other"], editions["base25"]["pct"], 100 * x_oth / o40),
+              ("Same, lowest variant", None, E_["other_cap"], editions["base25"]["cap"], cap40(out26)),
+              ("Same, highest variant", x_oth + SGX, Pk["other_sg"], editions["base25"]["pct_sg"], 100 * (x_oth + SGX) / o40)]
+editions["ace2040"] = dict(total=ace2040, all26=100 * x_all / ace2040, grid=100 * c24 / ace2040, grid24=100 * T24 / ace2040)
+editions["progress26"] = progress26
+# Malaysia's share, two groups added in both orders (existing capacity, then new lines, and the reverse)
+s0, s_old, s_new, s_both = (100 * m1 / t for t in (T24, T24 + old_export, T24 + new_export, T24 + old_export + new_export))
+editions["orders"] = dict(old_first=[s0 - s_old, s_old - s_both], new_first=[s0 - s_new, s_new - s_both], old=((s0 - s_old) + (s_new - s_both)) / 2, new=((s0 - s_new) + (s_old - s_both)) / 2)
+# growth of grid-to-grid capacity if some lines to Vietnam are classed as grid-to-grid
+HYD4 = ("Nam Mo - Tuong Duong", "Nam Kong - Bo Y", "Nam Emoun - Dak Ooc", "Nam Sum - Nong Cong")
+def g2g_growth(names):
+    before = c24 + sum(float(r["mw"]) for r in vnl if r["line"] in names and not after(r))
+    return 100 * sum(float(r["mw"]) for r in vnl if r["line"] in names and after(r)) / before
+HYD2 = HYD4[2:]
+def vn_case(names):
+    b_ = c24 + sum(float(r["mw"]) for r in vnl if r["line"] in names and not after(r))
+    return b_, b_ + sum(float(r["mw"]) for r in vnl if r["line"] in names and after(r))
+new_kh = KH - 300                                           # the unexplained part of the line's 2026 value
+NEWV = [r["line"] for r in vnl if after(r)]
+cases = [("Main case: ACE's classification, lines to Vietnam as export", c24, c24),
+         ("Main case, at the ratings printed in each edition", T24, c24),
+         ("Cambodian line: added 395 MW taken as new", c24 - new_kh, c24),
+         ("Cambodian line: export in both years", c24 - KH, c24 - KH),
+         ("Cambodian line: export in 2024, grid-to-grid in 2026", c24 - KH, c24),
+         ("Vietnam: all four large hydropower lines joint", *vn_case(HYD4)),
+         ("Vietnam: only the two newest of these joint", *vn_case(HYD2)),
+         ("Vietnam: all nine lines joint", *vn_case([r["line"] for r in vnl])),
+         ("Vietnam: only the five new lines joint", *vn_case(NEWV))]
+_cl = {}
+for r in read("vietnam_substation_stations.csv"):
+    _cl[r["substation"]] = _cl.get(r["substation"], 0.0) + float(r["mw"])
+editions["clusters"] = _cl                                  # hydropower stations assigned to the substation where each line ends
+editions["cases_vn_max"] = 100 * (cases[-1][2] / cases[-1][1] - 1)
+_nw, _st = sum(float(r["mw"]) for r in vnl if after(r)), editions["stations"]["new"]
+editions["new_station_basis"] = dict(new=_st, pct=100 * _st / (T26 - T24 - _nw + _st))
+assert new_kh == 395
+editions["cases"] = [dict(case=n, a=a, b=b_, growth=100 * (b_ / a - 1), my=[100 * m_ / a, 100 * m_ / b_]) for n, a, b_ in cases]
+sw = {r["year"]: float(r["gwh"]) for r in read("link_use.csv") if r["connection"] == "Sarawak - West Kalimantan"}
+editions["sarawak_use"] = {y: 100 * v / (230 * (8784 if int(y) % 4 == 0 else 8760) / 1000) for y, v in sw.items()}
+editions["vn_as_grid"] = dict(four=g2g_growth(HYD4), all=g2g_growth([r["line"] for r in vnl]), two=g2g_growth(HYD4[2:]))
+# Cambodia's import capacity as its regulator lists it, against ACE's three links
+kh_cap = {r["country"]: float(r["import_capacity_mw_2024"]) for r in read("cambodia_import_capacity.csv")}
+editions["kh_reg"] = dict(mw=sum(kh_cap.values()), by=kh_cap, ace=imp26["Cambodia"], ratio=100 * sum(kh_cap.values()) / ember["Cambodia"]["total"])
+editions["optimum"] = dict(req=opt_req, pct=100 * x_oth / opt_req)
+_s = {y["year"]: y for y in years}["2024"]["lao_sale"]
+editions["sale24"] = dict(gwh=_s, pct_ceiling=100 * _s / (base[TL] * HOURS / 1000))
+editions["inflow_q2"] = {r["year"]: float(r["nam_ngum_2_inflow_mcm"]) for r in read("ck_power_second_quarter.csv")}
+# --- Thailand's purchases from Lao PDR by year, less the whole output of the only coal plant
+lao = {y["year"]: (y["buy"], y["hongsa"]) for y in years}
+mwy = {"2019": EGAT2020, "2020": EGAT2020, "2023": hydro + coal, "2024": hydro + coal, "2025": hydro + coal}
+for r in read("egat_lao_2021_2022.csv"):
+    lao[r["year"]] = (float(r["purchase_gwh"]), HONGSA[r["year"]] / 1000)
+    mwy[r["year"]] = float(r["contracted_lao_mw"])
+lao["2025"] = (t25["purchase", "Lao PDR"], HONGSA["2025"] / 1000)
+fuel_years = [dict(year=y, buy=lao[y][0] / 1000, coal=lao[y][1], rest=lao[y][0] / 1000 - lao[y][1], pct=100 * (1 - lao[y][1] * 1000 / lao[y][0]), hydro_mw=mwy[y] - coal,
+                   pct_high=100 * (1 - (lao[y][1] - EDL_MW * (8.784 if int(y) % 4 == 0 else 8.76) / 1000) * 1000 / lao[y][0])) for y in sorted(lao)]
+assert [a["year"] for a in fuel_years] == [str(y) for y in range(2019, 2026)]
+editions["fuel_years"] = fuel_years
 results = dict(
     editions=editions, miss_range=miss_range, lao_dom=[lao_dom_ratio_low, lao_dom_ratio], 
     base=B, half=B / 2, upgraded=share(upgraded), sg1000=share(sg1000), status2020=share(status2020),
@@ -840,31 +957,50 @@ table("table_national.tex", "p{3.0cm}p{2.2cm}p{2.2cm}p{3.4cm}p{3.4cm}",
 
 Q24 = [d for k, d in season.items() if k[:4] == "2024"]
 qr = lambda k: "Q1-Q4: " + ", ".join(f"{d[k]:.1f}" for d in Q24)
-table("table_template.tex", "p{1.5cm}p{1.15cm}p{1.6cm}p{1.65cm}p{1.2cm}p{1.45cm}p{0.95cm}p{1.35cm}p{1.35cm}p{1.6cm}p{1.2cm}",
-      ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year (TWh)", "Source, date"],
-      [["Peninsular - Singapore", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "Total not published; 0.27 under LTMS-PIP phase 1, 2022-2024", "EMA 2022; ACE 2024, 2025; AIMS III 2021"],
-       ["Thailand - Peninsular", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
-       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "Hydropower (BIMP-EAGA)", "230", "Contractual export ceiling", "Existing, 2016", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
-       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "Not reported separately", "ACE 2024, 2026"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {int(years[-1]['hydro'] * 10) / 10:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
-       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", "695 (300 in 2024)", "Transfer capacity", "Existing, 2019", "0.006 booked as imports, 2024", "ACE 2024, 2026; AIMS III 2021; EAC 2025"],
-       ["Lao PDR - Vietnam, seven lines", "Cross-border", "Generation-to-grid", "Purchase", "Into Vietnam", "Hydropower and wind", fmt0(editions["listed_line"]), f"Line capacity; stations have {editions['listed_plant']:,.0f}", "Existing, 2013-2025", "Not published", "ACE 2026; PECC2 2026"],
-       ["Sarawak - Sabah", "Domestic", "Grid-to-grid", "Purchase", "Into Sabah", "System mix", "up to 50", "Not stated", "In use since Dec 2025", "Not yet published", "BIMP 2026"]])
+table("table_template.tex", "p{1.75cm}p{1.75cm}p{1.65cm}p{1.35cm}p{1.6cm}p{1.05cm}p{1.6cm}p{1.6cm}p{1.9cm}p{1.35cm}",
+      ["Link", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year (TWh)", "Source, date"],
+      [["Peninsular - Singapore", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "Total not published; 0.27 under LTMS-PIP phase 1, 2022-2024", "EMA 2022; ACE 2024, 2025; AIMS III 2021"],
+       ["Thailand - Peninsular", "Grid-to-grid", "Exchange", "Both ways", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
+       ["Sarawak - West Kalimantan", "Grid-to-grid", "Exchange", "Export from Sarawak described", "System mix", "230", "Contractual export ceiling", "Existing, 2016", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
+       ["Thailand - Lao PDR", "Grid-to-grid", "Exchange", "Both ways", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", f"{dict((y['year'], y) for y in years)['2024']['lao_sale'] / 1000:.2f} sold by EGAT to Lao PDR, 2024; flow to Thailand not separate", "ACE 2024, 2026"],
+       ["Thailand - Lao PDR", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {int(years[-1]['hydro'] * 10) / 10:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
+       ["Thailand - Lao PDR", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
+       ["Lao PDR - Cambodia", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", "695 (300 in 2024)", "Transfer capacity", "Existing, 2019", "Not separable by line; imports over the border 0.065 in 2023, 0.006 in 2024", "ACE 2024, 2026; AIMS III 2021; EAC 2025"],
+       ["Lao PDR - Vietnam, nine lines", "Generation-to-grid", "Purchase", "Into Vietnam", "Hydropower and wind", fmt0(editions["listed_line"]), f"Mixed; stations have {editions['listed_plant']:,.0f}", "Existing, 2013-2025", "No annual figure found; 1.7 expected from Monsoon", "ACE 2026; PECC2 2026; EVN"],
+       ["Sarawak - Sabah (domestic)", "Grid-to-grid", "Purchase", "Into Sabah", "System mix", "up to 50", "Not stated", "In use since Dec 2025", "Not yet published", "BIMP 2026"]])
 
 
 WHAT = {SG: "Same line (1985, replaced in 2020); the 1,000 MW of 2022 is not shown", TH: "Same lines", "Sarawak - West Kalimantan": "Same line",
-        TL: "955 MW of grid-to-grid lines plus the contracted capacity of export stations", LV: "Nine export lines, dated 2013 to 2026, listed for the first time",
-        VC: "Same line, dated 2009", LC: "Line of 2019 raised from 300 to 695; line dated 2017 added, planned in 2024", "Thailand - Cambodia": "Same line", "Lao PDR - Myanmar": "One line, dated 2022; end points differ"}
+        TL: "955 MW of grid-to-grid lines plus the contracted capacity of export stations", LV: "Nine export lines, in service 2013 to 2025, listed for the first time",
+        VC: "Same line, dated 2009", LC: "Line of 2019 raised from 300 to 695; 115 kV line dated 2017 listed for the first time", "Thailand - Cambodia": "Same line", "Lao PDR - Myanmar": "One line, dated 2022; end points differ"}
 table("table_editions.tex", "p{3.6cm}p{1.5cm}p{1.7cm}p{1.7cm}p{1.5cm}p{5.6cm}",
       ["Link", "Project table, 2024", "Project profiles, 2026", "Updates 2026", "Change", "What the sources show"],
       [[k, fmt0(base.get(k, 0)), fmt0(prof26[k]), fmt0(up26[k]), fmt0(up26[k] - base.get(k, 0)), WHAT[k]] for k in up26]
       + [["Total", fmt0(T24), fmt0(P26), fmt0(T26), fmt0(RISE), "-"]])
-table("table_vietnam.tex", "p{3.2cm}p{1.0cm}p{1.5cm}p{4.6cm}p{1.6cm}p{2.6cm}",
-      ["Line (ACE)", "Year", "Line MW (ACE)", "Stations delivering there", "Station MW", "Status of stations, 2025"],
-      [[r["line"], r["commercial_operation"], fmt0(float(r["mw"])), pw[r["line"]]["plants"], fmt0(float(pw[r["line"]]["plant_mw"])), pw[r["line"]]["status"].capitalize()] for r in vnl]
-      + [["Total, nine lines", "-", fmt0(up26[LV]), "-", fmt0(sum(float(v["plant_mw"]) for v in pw.values())), "-"],
-         ["Seven lines with operating stations", "-", fmt0(editions["listed_line"]), "-", fmt0(editions["listed_plant"]), "Operating"]])
+table("table_vietnam.tex", "p{2.9cm}p{0.8cm}p{3.9cm}p{1.1cm}p{3.7cm}p{1.2cm}p{1.5cm}",
+      ["Line (ACE)", "Year (ACE)", "Service date in other records", "Line MW (ACE)", "Stations delivering there", "Station MW", "After the 2024 table"],
+      [[r["line"], r["commercial_operation"], vd[r["line"]]["evidence"], fmt0(float(r["mw"])), pw[r["line"]]["plants"], fmt0(float(pw[r["line"]]["plant_mw"])), vd[r["line"]]["after_2024_table"].capitalize()] for r in vnl]
+      + [["Total", "-", "-", fmt0(up26[LV]), "-", fmt0(editions["listed_plant"]), f"{kind['new']:,.0f} MW"]])
+rng = lambda v, d=0: f"{v[0]:,.{d}f}" if abs(v[0] - v[1]) < 1e-9 else f"{v[0]:,.{d}f} to {v[1]:,.{d}f}"
+RS = [restate[y] for y in ("2020", "2024", "2026")]
+table("table_cases.tex", "p{3.5cm}p{1.05cm}p{1.05cm}p{1.1cm}",
+      ["Classification", "Sep 2024 (MW)", "Sep 2026 (MW)", "Growth (%)"],
+      [[c["case"], fmt0(c["a"]), fmt0(c["b"]), f"{c['growth']:.0f}"] for c in editions["cases"]])
+pct_ = lambda v: "-" if v is None else f"{v:.1f}"
+table("table_progress_2026.tex", "p{2.6cm}p{1.0cm}p{1.35cm}p{0.95cm}p{1.1cm}",
+      ["Capacity counted", "MW", "Renewable scenario, 2025 (%)", "Base Case, 2025 (%)", "ACE's column, 2040 (%)"],
+      [[n, "-" if x is None else fmt0(x), pct_(a), pct_(b), pct_(c)] for n, x, a, b, c in progress26])
+table("table_restated.tex", "p{3.5cm}p{1.6cm}p{1.1cm}p{1.1cm}",
+      ["Capacity in service (MW)", "Sep 2020", "Sep 2024", "Sep 2026"],
+      [["Grid-to-grid lines", *(rng(r["grid"]) for r in RS)],
+       ["Export, hydropower, to Thailand", *(fmt0(r["th_hydro"]) for r in RS)],
+       ["Export, hydropower, to Vietnam", *(fmt0(r["vn_hydro"]) for r in RS)],
+       ["Export, wind, to Vietnam", *(fmt0(r["vn_wind"]) for r in RS)],
+       ["Export, coal, to Thailand", *(fmt0(r["coal"]) for r in RS)],
+       ["All", *(rng(r["all"]) for r in RS)],
+       ["Total in ACE's table", fmt0(T20), fmt0(T24), fmt0(T26)],
+       ["Malaysia, share of grid-to-grid (%)", *(rng(r["share_grid"], 1) for r in RS)],
+       ["Malaysia, share of all (%)", *(rng(r["share_all"], 1) for r in RS)]])
 table("table_effects.tex", "p{4.6cm}p{1.3cm}p{1.3cm}",
       ["Choice", "Share (%)", "Change (points)"], [[n, f"{v:.1f}", "-" if n == "2024 table" else f"{v - B:+.1f}".replace("-", "$-$").replace("+", "$+$")] for n, v, k in effects])
 table("table_states.tex", "p{1.8cm}p{1.7cm}p{1.6cm}p{1.8cm}p{1.6cm}p{2.7cm}p{2.5cm}p{2.3cm}",
@@ -873,9 +1009,9 @@ table("table_states.tex", "p{1.8cm}p{1.7cm}p{1.6cm}p{1.8cm}p{1.6cm}p{2.7cm}p{2.5
 
 # Figure 1: from 2,870 to 13,144 MW, by what the sources show about each part
 COL = {"base": "#52514e", "old": "#2a78d6", "value": "#86b6ef", "open": "#c9c6bb", "new": "#1baf7a", "rest": "#e34948"}
-steps_ = [("Project table, 2024", T24, "base"), ("Thai border, export capacity\nalready reported in 2024", GEN24, "old"), ("Vietnam lines\ndated 2013 to 2023", parts[1][1], "old"),
+steps_ = [("Project table, 2024", T24, "base"), ("Thai border, export capacity\nalready reported in 2024", GEN24, "old"), ("Vietnam lines in service\nby 2023", parts[1][1], "old"),
           ("Lao PDR-Cambodia line\ndated 2017", pv, "old"), ("New values for lines\ndated 2009 and 2019", parts[3][1], "value"),
-          ("Vietnam lines dated 2024", parts[4][1], "open"), ("Vietnam lines dated\n2025 and 2026", parts[5][1], "new"), ("Updates 2026", T26, "base")]
+          ("New lines to Vietnam,\nhydropower", parts[4][1], "new"), ("New lines to Vietnam,\nwind", parts[5][1], "new"), ("Updates 2026", T26, "base")]
 fig, ax = plt.subplots(figsize=(7.2, 3.3))
 run = 0.0
 for i, (n, v, c) in enumerate(steps_):
@@ -888,8 +1024,8 @@ ax.set_yticks(range(len(steps_)), [s[0] for s in steps_][::-1], fontsize=7.5)
 ax.set_xlim(0, 14900)
 ax.set_xlabel("MW", fontsize=8)
 from matplotlib.patches import Patch
-ax.legend(handles=[Patch(color=COL["old"], label="Existed before the 2024 table"), Patch(color=COL["value"], label="Same lines, new value"),
-                   Patch(color=COL["open"], label="Before or after the table: not known"), Patch(color=COL["new"], label="Dated after the 2024 table")],
+ax.legend(handles=[Patch(color=COL["old"], label="In service before the 2024 table"), Patch(color=COL["value"], label="Older lines: new value"),
+                   Patch(color=COL["new"], label="In service after the 2024 table")],
           fontsize=7.5, frameon=False, loc="center left", bbox_to_anchor=(0.01, 0.46))
 ax.spines[["top", "right"]].set_visible(False)
 ax.tick_params(axis="x", labelsize=8)
@@ -899,6 +1035,28 @@ ax.set_axisbelow(True)
 fig.tight_layout()
 fig.savefig(FIG / "fig_jump.pdf", bbox_inches="tight")
 fig.savefig(FIG / "fig_jump.png", dpi=400, bbox_inches="tight")
+plt.close(fig)
+
+# Figure 2: Thailand's purchases from Lao PDR, coal plant and the rest
+fig, ax = plt.subplots(figsize=(4.9, 3.1))
+xs = range(len(fuel_years))
+ax.bar(xs, [a["rest"] for a in fuel_years], width=0.6, color="#2a78d6", edgecolor="white", linewidth=1.2, label="All other purchases")
+ax.bar(xs, [a["coal"] for a in fuel_years], bottom=[a["rest"] for a in fuel_years], width=0.6, color="#8a8880", edgecolor="white", linewidth=1.2, label="Hongsa coal plant, whole output")
+for x_, a in zip(xs, fuel_years):
+    ax.text(x_, a["rest"] / 2, f"{a['pct']:.0f}%", ha="center", va="center", fontsize=8.5, color="white")
+    ax.text(x_, a["buy"] + 0.6, f"{a['buy']:.1f}", ha="center", fontsize=8, color="#1a1a1a")
+ax.set_xticks(list(xs), [f"{a['year']}\n{a['hydro_mw']:,.0f}{'*' if a['year'] in ('2019', '2022') else ''}\nMW" for a in fuel_years], fontsize=8)
+ax.set_ylabel("TWh", fontsize=8)
+ax.set_ylim(0, 50)
+ax.legend(fontsize=7.5, frameon=False, loc="upper left", ncol=2)
+ax.spines[["top", "right"]].set_visible(False)
+ax.tick_params(axis="y", labelsize=8)
+ax.tick_params(axis="x", length=0)
+ax.grid(axis="y", color="#e5e5e5", linewidth=0.6)
+ax.set_axisbelow(True)
+fig.tight_layout()
+fig.savefig(FIG / "fig_fuel.pdf", bbox_inches="tight")
+fig.savefig(FIG / "fig_fuel.png", dpi=400, bbox_inches="tight")
 plt.close(fig)
 
 # ------------------------------------------------ national ratios, for the repository
