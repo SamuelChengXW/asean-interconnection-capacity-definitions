@@ -550,180 +550,85 @@ one_at_a_time = dict(central=100 * _c / M_R, singapore_525=100 * M_E / M_R, sing
                      vietnam_cambodia_400=100 * (_c + 200) / M_R, without_lao_cambodia=100 * (_c - base[LC]) / (M_R - _lc),
                      without_thailand_myanmar=100 * _c / (M_R - mm_req), optimum=100 * _c / opt_req)
 
-# does the imported supply fit Thailand's seasons? Averages in GW by quarter, first quarter of 2017 to third quarter of 2026
-import datetime as dt
-import statistics as st
-
-
-def corr(a, b):
-    ma, mb = st.mean(a), st.mean(b)
-    return sum((x - ma) * (z - mb) for x, z in zip(a, b)) / (sum((x - ma) ** 2 for x in a) * sum((z - mb) ** 2 for z in b)) ** 0.5
-
-
-fit = {}
-for k in season:
-    y, i = int(k[:4]), int(k[5])
-    hours = 24 * sum(calendar.monthrange(y, m)[1] for m in range(3 * i - 2, 3 * i + 1))
-    g = {n: 1000 * season[k][n] / hours for n in ("domestic", "other", "hongsa", "total", "imports")}
-    fit[k] = dict(g, before=g["total"] - g["domestic"], after=g["total"] - g["domestic"] - g["other"], coal_pct=100 * g["hongsa"] / g["imports"])
-FY = [str(y) for y in range(2017, 2026)]
-FULL = [k for k in fit if k[:4] in FY]
-ymean = {(y, n): st.mean(fit[k][n] for k in fit if k[:4] == y) for y in FY for n in ("domestic", "other", "total", "before", "after")}
-dev = {n: [fit[k][n] - ymean[k[:4], n] for k in FULL] for n in ("domestic", "other", "total", "before", "after")}
-sd = lambda v: (sum(x * x for x in v) / len(v)) ** 0.5
-profile = {n: {q: 100 * st.mean(fit[y + q][n] / ymean[y, n] for y in FY) for q in ("Q1", "Q2", "Q3", "Q4")} for n in ("domestic", "other", "total")}
-rel = lambda q: [100 * fit[y + q]["other"] / ymean[y, "other"] for y in FY]
-def drop_year(fn):
-    return [fn([i for i, k in enumerate(FULL) if k[:4] != y]) for y in FY]
-r_dom = lambda ix: corr([dev["domestic"][i] for i in ix], [dev["other"][i] for i in ix])
-change = lambda ix: sd([dev["after"][i] for i in ix]) - sd([dev["before"][i] for i in ix])
-# hydropower under contract; Nam Theun 1 (August 2022) is counted for all of 2022, since it may have sent trial output; three stations joined late in 2019, so that year has no yearly value
-C18, C20 = AN["2018"]["hydro_mw"], egat["hydro"] - egat["growth"]
-assert abs(C20 - AN["2020"]["hydro_mw"]) < 1
-CAP = {"2017": C18, "2018": C18, "2019": None, "2020": C20, "2021": C20, **{y: egat["hydro"] for y in ("2022", "2023", "2024", "2025")}}
-need_q2 = {n: st.mean(fit[y + "Q2"][n] for y in FY) for n in ("before", "after", "other")}
-# monthly check on all imports, since Hongsa's output is published by quarter only
-MO = [(r["year"], r["month"], 24 * calendar.monthrange(int(r["year"]), MON.index(r["month"]) + 1)[1], r) for r in monthly if r["year"] in FY]
-NM = len(MO)
-assert NM == 108
-mval = {n: [fn(r) * 1000 / h / 1000 for _, _, h, r in MO] for n, fn in (("imports", lambda r: float(r["imported_gwh"])), ("total", lambda r: float(r["total_gwh"])),
-        ("before", lambda r: float(r["total_gwh"]) - float(r["hydro_gwh"]) - float(r["renewable_energy_gwh"])))}
-mval["after"] = [a - c for a, c in zip(mval["before"], mval["imports"])]
-mdev = {n: [v[i] - st.mean(v[k] for k in range(NM) if MO[k][0] == MO[i][0]) for i in range(NM)] for n, v in mval.items()}
-# Hongsa spread evenly over the hours of each quarter, which gives an approximate monthly series for the imports other than coal
-mval["other"] = [v - fit[y + QUARTER[m]]["hongsa"] for v, (y, m, _, _) in zip(mval["imports"], MO)]
-mval["after_other"] = [a - c for a, c in zip(mval["before"], mval["other"])]
-for n in ("other", "after_other"):
-    mdev[n] = [mval[n][i] - st.mean(mval[n][k] for k in range(NM) if MO[k][0] == MO[i][0]) for i in range(NM)]
-mpeak = {n: {y: max((i for i in range(NM) if MO[i][0] == y), key=lambda i: mval[n][i]) for y in FY} for n in ("imports", "total")}
-month_check = dict(sd_after_other=sd(mdev['after_other']), r_need_other=corr(mdev['before'], mdev['other']), r_dem_other=corr(mdev['total'], mdev['other']),
-                   best=sum(a * b for a, b in zip(mdev['before'], mdev['other'])) / sum(b * b for b in mdev['other']), q_after_all=sd([dev['after'][i] - (fit[k]['hongsa'] - st.mean(fit[q]['hongsa'] for q in FULL if q[:4] == k[:4])) for i, k in enumerate(FULL)]),
-                   sd_before=sd(mdev["before"]), sd_after=sd(mdev["after"]), r_dem=corr(mdev["total"], mdev["imports"]), r_need=corr(mdev["before"], mdev["imports"]),
-                   peak={n: {y: MO[i][1] for y, i in v.items()} for n, v in mpeak.items()})
-best = sum(a * b for a, b in zip(dev["before"], dev["other"])) / sum(b * b for b in dev["other"])      # scale that minimises the variation
-met = {q: 100 * sum(fit[y + q]["other"] for y in FY) / sum(fit[y + q]["before"] for y in FY) for q in ("Q1", "Q2", "Q3", "Q4")}
-swing_y = {y: [max(fit[k][n] for k in fit if k[:4] == y) - min(fit[k][n] for k in fit if k[:4] == y) for n in ("before", "after")] for y in FY}
-seasonal = dict(n=len(fit), n_full=len(FULL), level_pct=100 * st.mean(fit[k]["other"] for k in FULL) / st.mean(fit[k]["before"] for k in FULL),
-                mean_other=st.mean(fit[k]["other"] for k in FULL), mean_before=st.mean(fit[k]["before"] for k in FULL),
-                sd_before=sd(dev["before"]), sd_after=sd(dev["after"]), sd_other=sd(dev["other"]), sd_dom=sd(dev["domestic"]),
-                r_dom=r_dom(range(len(FULL))), r_dom_range=[min(drop_year(r_dom)), max(drop_year(r_dom))],
-                r_dem=corr(dev["total"], dev["other"]), change_range=[min(drop_year(change)), max(drop_year(change))],
-                q2=[min(rel("Q2")), max(rel("Q2")), st.mean(rel("Q2"))], q3=[min(rel("Q3")), max(rel("Q3"))], swing=swing_y, profile=profile,
-                coal_q2=[min(fit[k]["coal_pct"] for k in fit if k[4:] == "Q2"), max(fit[k]["coal_pct"] for k in fit if k[4:] == "Q2")],
-                coal_q3=[min(fit[k]["coal_pct"] for k in fit if k[4:] == "Q3"), max(fit[k]["coal_pct"] for k in fit if k[4:] == "Q3")],
-                best=best, met=met, need_q2=need_q2, month=month_check, cap=CAP, r_need=corr(dev["before"], dev["other"]),
-                smaller=[y for y in FY if swing_y[y][1] < swing_y[y][0]])
-QS = ("Q1", "Q2", "Q3", "Q4")                                # the timing: imports peak in the third quarter every year, demand in the second except in 2020
-assert all(max(QS, key=lambda q: fit[y + q]["other"]) == "Q3" for y in FY)
-assert [y for y in FY if max(QS, key=lambda q: fit[y + q]["total"]) != "Q2"] == ["2020"] and max(QS, key=lambda q: fit["2020" + q]["total"]) == "Q1"
-assert max(("Q1", "Q2", "Q3"), key=lambda q: fit["2026" + q]["total"]) == "Q2" and max(("Q1", "Q2", "Q3"), key=lambda q: fit["2026" + q]["other"]) == "Q3"
-# what arrives in the second quarter, when demand peaks, per megawatt under contract
-CAPQ = {y: C18 if y < "2020" else C20 if y < "2022" else egat["hydro"] for y in FY + ["2026"]}      # three stations joined after June 2019
-peakq = {y: dict(cap=CAPQ[y], other=fit[y + "Q2"]["other"], pct=100 * fit[y + "Q2"]["other"] * 1000 / CAPQ[y], need=fit[y + "Q2"]["before"], hongsa=fit[y + "Q2"]["hongsa"],
-                 hongsa_pct=100 * fit[y + "Q2"]["hongsa"] * 1000 / coal, met=100 * fit[y + "Q2"]["other"] / fit[y + "Q2"]["before"],
-                 new=egat["new_ppa"] / 1000 * fit[y + "Q2"]["other"] * 1000 / CAPQ[y], own=season[y + "Q2"]["own_hydro"]) for y in CAPQ}
-ANNUAL_PEAK = {"2023": "MAY", "2024": "APR", "2025": "APR"}                                       # 6 May 21:41, 29 April 20:56, 25 April 22:18 (EGAT)
-peakm = {}
-for y, m in ANNUAL_PEAK.items():
-    i = next(i for i in range(NM) if MO[i][:2] == (y, m))
-    peakm[y] = dict(other=mval["other"][i], pct=100 * mval["other"][i] * 1000 / CAPQ[y], rel=100 * mval["other"][i] / st.mean(mval["other"][k] for k in range(NM) if MO[k][0] == y))
-both = 100 * st.mean((fit[y + "Q2"]["domestic"] + fit[y + "Q2"]["other"]) for y in FY) / st.mean(fit[k]["domestic"] + fit[k]["other"] for k in FULL)
-rain = {(r["year"], int(r["month"])): float(r["mm_mean_of_8_points"]) for r in read("era5_rainfall_lao.csv")}
-amj = lambda y: sum(rain[str(y), k] for k in (4, 5, 6))
-wet = lambda y: sum(rain[str(y - 1), k] for k in range(5, 11))                                     # May to October of the year before
-NORM = range(1992, 2021)
-for y, v in peakq.items():
-    v.update(rain=100 * amj(int(y)) / st.mean(amj(k) for k in NORM), wet=100 * wet(int(y)) / st.mean(wet(k) for k in NORM),
-             year_pct=100 * sum(season[y + q]["other"] for q in QS) * 1e6 / (CAP[y] * (8784 if int(y) % 4 == 0 else 8760)) if CAP.get(y) else None, pct_edl=100 * (v["other"] + 0.1) * 1000 / v["cap"])
-nt1 = dict(pct=100 * peakq["2022"]["other"] * 1000 / C20)      # without Nam Theun 1 in the capacity of 2022
-rain_rank = sum(amj(k) < amj(2023) for k in NORM) + 1
-ace25 = dict(cross=restated22, lao=restated22 - M_R, table=100 * T24 / restated22, upgraded=100 * (T24 + SGX) / restated22)
-# variation between years of the ratio, by quarter, with Nam Theun 1 counted in all of 2022
-qcv = {}
-for q in ("Q1", "Q2", "Q3", "Q4"):
-    v = [fit[y + q]["other"] / (CAP["2021"] if y == "2021" else egat["hydro"]) for y in FY if y > "2020"]
-    qcv[q] = 100 * sd([x - st.mean(v) for x in v]) / st.mean(v)
-# 2023 against the mean of the other four full years, by quarter and for the year; no capacity enters
-OTH = ["2021", "2022", "2024", "2025"]
-weak = {q: 100 * (fit["2023" + q]["other"] / st.mean(fit[y + q]["other"] for y in OTH) - 1) for q in ("Q1", "Q2", "Q3", "Q4")}
-weak["year"] = 100 * (ymean["2023", "other"] / st.mean(ymean[y, "other"] for y in OTH) - 1)
-weak["need"] = 100 * (fit["2023Q2"]["before"] / st.mean(fit[y + "Q2"]["before"] for y in OTH) - 1)
-weak["coal"] = 100 * (fit["2023Q2"]["hongsa"] / st.mean(fit[y + "Q2"]["hongsa"] for y in OTH) - 1)
-weak["q1_ratio"] = 100 * fit["2023Q1"]["other"] * 1000 / egat["hydro"]
-twh = lambda y, q: season[y + q]["other"]
-weak["q2_loss"] = st.mean(twh(y, "Q2") for y in OTH) - twh("2023", "Q2")
-weak["year_loss"] = st.mean(sum(twh(y, q) for q in QS) for y in OTH) - sum(twh("2023", q) for q in QS)
-weak["q1_lowest"] = min(FY + ["2026"], key=lambda y: fit[y + "Q1"]["other"]) == "2023"
-for y, v in peakq.items():
-    am = lambda k: rain[str(k), 4] + rain[str(k), 5]
-    v["rain45"] = 100 * am(int(y)) / st.mean(am(k) for k in NORM)
-# March to May, which holds the month of highest average demand in every year; Hongsa spread evenly within quarters
-MAM = {}
-for y in FY:
-    ix = [i for i in range(NM) if MO[i][0] == y and MO[i][1] in ("MAR", "APR", "MAY")]
-    v = sum(mval["other"][i] * MO[i][2] for i in ix) / sum(MO[i][2] for i in ix)
-    MAM[y] = 100 * v * 1000 / CAPQ[y]
-mam_gw = {y: MAM[y] * CAPQ[y] / 1e5 for y in FY}
-weak["mam"] = 100 * (mam_gw["2023"] / st.mean(mam_gw[y] for y in OTH) - 1)
-CY = [y for y in FY if peakq[y]["year_pct"]]
-# the ratio in each quarter, in March-May and over the year, 2020 to 2025, and each year against the mean of the others.
-# early=True counts Nam Theun 1 in all of 2022 (main case), False from 12 August 2022
-def deviations(years, early):
-    full, a22 = egat["hydro"], (dt.date(2022, 12, 31) - dt.date(2022, 8, 12)).days + 1
-    def cap_(y, q):
-        if y != "2022" or early:
-            return C20 if y < "2022" else full
-        return {"Q1": C20, "Q2": C20, "mam": C20, "Q3": C20 + (full - C20) * (a22 - 92) / 92, "Q4": full, "year": C20 + (full - C20) * a22 / 365}[q]
-    ra = {y: {**{q: 1e5 * fit[y + q]["other"] / cap_(y, q) for q in QS}, "mam": 1e5 * mam_gw[y] / cap_(y, "mam"),
-              "year": 1e8 * sum(season[y + q]["other"] for q in QS) / (cap_(y, "year") * (8784 if int(y) % 4 == 0 else 8760))} for y in years}
-    de = {k: {y: 100 * (ra[y][k] / st.mean(ra[z][k] for z in years if z != y) - 1) for y in years} for k in (*QS, "mam", "year")}
-    return dict(ratio=ra, dev=de, mad={k: st.mean(abs(x) for x in v.values()) for k, v in de.items()})
-Y6 = ["2020", "2021", "2022", "2023", "2024", "2025"]
-adj = dict(main=deviations(Y6, True), late=deviations(Y6, False))
-loo = {y: deviations([z for z in Y6 if z != y], True)["mad"] for y in Y6}      # each year left out in turn
-for v in (adj["main"]["mad"], adj["late"]["mad"], *loo.values()):
-    v["quarters"], v["times"] = st.mean(v[q] for q in QS), v["Q2"] / v["year"]
-top_q = {y: max(QS, key=lambda q: v[q]) for y, v in loo.items()}
-assert [y for y, q in top_q.items() if q != "Q2"] == ["2023"] and top_q["2023"] == "Q4"       # April-June varies most only if 2023 is included
-devs = adj["main"]["dev"]
-weak["r_year"] = [corr([peakq[y]["year_pct"] for y in v], [peakq[y]["pct"] for y in v]) for v in (CY, [y for y in CY if y >= "2020"])]
-weak["change"] = {k: fit["2023Q2"][k] - fit["2022Q2"][k] for k in ("before", "other")}
-# what moves with the second-quarter ratio over ten years: rainfall in four windows and Thailand's own hydropower
-YY = list(peakq)
-RAINW = dict(apr_may=lambda y: rain[str(y), 4] + rain[str(y), 5], apr_jun=amj, wet=wet,
-             nov_mar=lambda y: rain[str(y - 1), 11] + rain[str(y - 1), 12] + sum(rain[str(y), k] for k in (1, 2, 3)))
-ratio = [peakq[y]["pct"] for y in YY]
-drivers = {n: [corr([f(int(y)) for y in YY], ratio), corr([f(int(y)) for y in YY[3:]], ratio[3:]),
-               min(corr([f(int(y)) for y in YY if y != d], [peakq[y]["pct"] for y in YY if y != d]) for d in YY)] for n, f in RAINW.items()}
-alt = [nt1["pct"] if y == "2022" else peakq[y]["pct"] for y in YY]
-nt1["drivers"] = {n: corr([f(int(y)) for y in YY], alt) for n, f in RAINW.items()}
-drivers["own"] = [corr([peakq[y]["own"] for y in YY], ratio), corr([peakq[y]["own"] for y in YY[3:]], ratio[3:]), None]
-q2rel = {y: 100 * fit[y + "Q2"]["other"] / ymean[y, "other"] for y in FY}
-since20 = [v["pct"] for y, v in peakq.items() if y >= "2020"]
-# two stations for which the operator publishes quarterly sales: Xayaburi (1,220 MW) and Nam Ngum 2 (596.6 MW), April to June
-CKMW = 1220 + 596.6
-ck = {}
-for r in read("ck_power_second_quarter.csv"):
-    y, x_, n_ = r["year"], float(r["xayaburi_gwh"]), float(r["nam_ngum_2_gwh"])
-    rest = season[y + "Q2"]["other"] * 1000 - x_ - n_
-    ck[y] = dict(xay=x_, nn2=n_, both=x_ + n_, pct=100 * (x_ + n_) / (CKMW * 2.184), inflow=float(r["nam_ngum_2_inflow_mcm"]), rest=rest, rest_pct=100 * rest / ((CAPQ[y] - CKMW) * 2.184))
-CKM = st.mean(ck[y]["both"] for y in OTH)
-ck_sum = dict(mw=CKMW, share=100 * CKMW / egat["hydro"], drop23=100 * (1 - ck["2023"]["both"] / CKM), rest_drop23=100 * (1 - ck["2023"]["rest"] / st.mean(ck[y]["rest"] for y in OTH)),
-              r=corr([ck[y]["pct"] for y in ck], [peakq[y]["pct"] for y in ck]))
-DOC = CKMW + 948 + 514.3                                     # plus Nam Theun 2 and Nam Theun 1 (EGCO press release, 2Q 2023)
-ck_sum["doc"] = 100 * DOC / egat["hydro"]
-ck_sum["doc_no_nt1"] = 100 * (DOC - 514.3) / egat["hydro"]
-MAIN3 = 1400 + 763 + 897                                    # Luang Prabang, Pak Lay, Pak Beng: on the Mekong, like Xayaburi
-xr = {y: 100 * v["xay"] / (1220 * 2.184) for y, v in ck.items()}
-ck_sum.update(main3=MAIN3, main3_pct=100 * MAIN3 / egat["new_ppa"], xr=[min(xr.values()), max(xr.values())], main3_gw=[MAIN3 * fn(xr.values()) / 1e5 for fn in (min, max)])
-gas = {}
-for r in read("thailand_gas_monthly_2017_2025.csv"):
-    if r["month"] in ("APR", "MAY", "JUN"):
-        gas[r["year"]] = gas.get(r["year"], 0) + float(r["natural_gas_gwh"]) / 2184
-versus = dict(mam=100 * (mam_gw["2023"] / mam_gw["2020"] - 1), year=100 * (sum(season["2023" + q]["other"] for q in QS) / sum(season["2020" + q]["other"] for q in QS) - 1), q2=100 * (season["2023Q2"]["other"] / season["2020Q2"]["other"] - 1))
-seasonal.update(adj=adj, loo=loo, ck=ck, ck_sum=ck_sum, gas=gas, versus=versus, mam=MAM, drivers=drivers, q2rel=q2rel, new_range=[egat["new_ppa"] / 1e5 * f_(since20) for f_ in (min, max)], weak=weak, qcv=qcv, nt1=nt1, rain_rank=rain_rank, ace25=ace25, peakq=peakq, peakm=peakm, both_q2=both, q2_share=100 * need_q2["other"] / seasonal["mean_other"])
+# ------------------------------------------------ what lies behind ACE's jump from 2.8 to 13.1 GW
+up26 = {r["connection"]: float(r["existing_mw"]) for r in read("ace_updates_2026_existing.csv")}      # APG Updates 2026, table
+lines26 = read("ace_profiles_2026_lines.csv")                                                        # Project Profiles 2026, existing lines
+prof26 = {}
+for r in lines26:
+    prof26[r["connection"]] = prof26.get(r["connection"], 0) + float(r["mw"])
+T26, P26 = sum(up26.values()), sum(prof26.values())
+assert T26 == 13144 and round((T26 - T24) / 1000, 2) == 10.27 and P26 == 7158     # ACE prints 13.1 GW and a rise of 10.27 GW
+assert set(up26) == set(prof26) == set(base) | {LV}
+year = lambda r: int(r["commercial_operation"][:4])
+vnl = [r for r in lines26 if r["connection"] == LV]
+assert sum(float(r["mw"]) for r in vnl) == up26[LV]
+vdate = lambda f: sum(float(r["mw"]) for r in vnl if f(year(r)))
+GEN24 = 5934.9                                              # generation-to-grid, Thailand-Lao PDR, ACE Project Profiles 2024 p. 21
+assert abs(GEN24 - (hydro + coal)) < 0.05
+pv = next(float(r["mw"]) for r in lines26 if r["line"] == "Ban Hat - Preah Vihear")
+parts = [("Export capacity on the Thai border that ACE already reported in 2024", GEN24, "old"),
+         ("Vietnam rows dated 2013 to 2023", vdate(lambda y: y < 2024), "old"),
+         ("Lao PDR-Cambodia line dated 2017", pv, "old"),
+         ("New values for lines dated 2009 and 2019", up26[LC] - base[LC] - pv + up26[VC] - base[VC], "value"),
+         ("Vietnam rows dated 2024", vdate(lambda y: y == 2024), "open"),
+         ("Vietnam rows dated 2025 and 2026", vdate(lambda y: y > 2024), "new"),
+         ("Excess of the 2020 masterplan entry over EGAT contracts, carried over", up26[TL] - base[TL] - GEN24, "rest")]
+RISE = T26 - T24
+assert abs(sum(v for _, v, _ in parts) - RISE) < 1e-6
+kind = {k: sum(v for _, v, c in parts if c == k) for k in ("old", "value", "open", "new", "rest")}
+# the same tables with the export lines on the two borders taken out, 955 MW of grid-to-grid lines kept
+gen26 = up26[TL] - base[TL] + up26[LV]
+like26 = {**up26, TL: base[TL]}
+del like26[LV]
+s26, sp26, sl26 = by_state(up26), by_state(prof26), by_state(like26)
+# import-capable capacity on the 2026 table: exchange both ways, purchases to the buyer
+imp26 = dict(imp)
+for buyer, add in (("Thailand", up26[TL] - base[TL]), ("Vietnam", up26[LV]), ("Cambodia", up26[LC] - base[LC] + up26[VC] - base[VC])):
+    imp26[buyer] = imp26.get(buyer, 0.0) + add
+# against the masterplan's renewable scenario for 2025: all cross-border links, and the two Lao borders apart
+pw = {r["line"]: r for r in read("vietnam_lines_plants.csv")}
+assert set(pw) == {r["line"] for r in vnl}
+listed = [r for r in vnl if pw[r["line"]]["status"] == "operating"]
+state_rows = []
+for s in ("Thailand", "Lao PDR", "Malaysia", "Cambodia", "Singapore", "Indonesia", "Vietnam", "Myanmar"):
+    g = ember[s]["total"]
+    state_rows.append(dict(state=s, mw24=s24[s], sh24=100 * s24[s] / T24, mw26=s26[s], sh26=100 * s26[s] / T26,
+                           like=100 * sl26[s] / sum(like26.values()), r24=100 * imp.get(s, 0.0) / g, r26=100 * imp26.get(s, 0.0) / g))
+rank = lambda k, s: sorted(state_rows, key=lambda r: -r[k]).index(next(r for r in state_rows if r["state"] == s)) + 1
+MY = lambda d: 100 * malaysia(d) / sum(d.values())
+split_first = MY({**base, TL: up26[TL], LV: up26[LV]})        # category first, then the revised values
+effects = [("2024 table", B, "Base"),
+           ("Updates 2026, as published", MY(up26), "Category and date"),
+           ("Updates 2026, export lines on two borders removed", MY(like26), "Date and rating"),
+           ("Project Profiles 2026, sum of existing lines", MY(prof26), "Category and date"),
+           ("Masterplan table, 2020", share(status2020), "Category and date"),
+           ("Singapore link at 1,000 MW", share(sg1000), "Rating"),
+           ("Energy-exchange links only", share(exchange), "Arrangement"),
+           ("Each link split between its two ends", B / 2, "Attribution")]
+editions = dict(T26=T26, P26=P26, rise=RISE, parts=parts, kind=kind, pct={k: 100 * v / RISE for k, v in kind.items()}, gen26=gen26, like=sum(like26.values()),
+                same_day_gap=T26 - P26, vn_lines=up26[LV], vn_to_2025=vdate(lambda y: y <= 2025), vn_24_26=vdate(lambda y: y >= 2024),
+                listed_line=sum(float(r["mw"]) for r in listed), listed_plant=sum(float(pw[r["line"]]["plant_mw"]) for r in listed),
+                states=state_rows, my_rank=[rank("sh24", "Malaysia"), rank("sh26", "Malaysia")], effects=effects, split_first=split_first,
+                cat_points=[MY(like26) - MY(up26), B - split_first], total_points=B - MY(up26), half26=MY(up26) / 2,
+                prog=dict(all24=100 * T24 / required, all26=100 * T26 / required, lao=100 * (up26[TL] + up26[LV]) / lao_borders, other_mw=T26 - up26[TL] - up26[LV],
+                          other=100 * (T26 - up26[TL] - up26[LV]) / M_R, other24=100 * M_E / M_R, other_cap=100 * sum(min(up26.get(NAMES[r["no"]], 0), mw(r, "mw")) for r in cross if r["no"] not in ("9", "10")) / M_R, unbuilt=top3, other_req=M_R, lao_req=lao_borders),
+                ceiling24=base[TL] * HOURS / 1e6, ceiling26=up26[TL] * HOURS / 1e6, coal_in_entry=100 * coal / up26[TL], two_wind=MY({**like26, LV: sum(float(r["mw"]) for r in vnl if pw[r["line"]]["status"] != "operating")}))
+# --- how the Thai entry of 2026 is made up, the 2,300 MW remark, and like-for-like progress
+nt1 = next(float(r["contracted_mw"]) for r in read("egat_neighbour_plants_2024.csv") if r["plant"] == "Nam Theun 1")
+future = {r["plant"]: float(r["contracted_mw"]) for r in read("egat_neighbour_plants_2024.csv")}
+assert round(status2020[TL] + nt1 + base[TL]) == up26[TL] == 6896 and round(future["Luang Prabang"] + future["Pak Lay"]) == 2163
+ACE_VN_RECENT = 2300.0                                      # Updates 2026, remark: "2300 MW completed between 2024 and 2026"
+like_lao = up26[TL] + up26[LV] - base[TL]                   # the scenario's Thai entry has no grid-to-grid lines either
+old_export, new_export = up26[TL] - base[TL] + parts[1][1], editions["vn_24_26"]
+o_, m_, m1 = editions["prog"]["other_mw"], M_R, malaysia(base)
+editions.update(
+    nt1=nt1, recent_pct=100 * ACE_VN_RECENT / RISE, old_pct_alt=100 * (kind["old"] + editions["vn_24_26"] - ACE_VN_RECENT) / RISE,
+    prog_like=dict(all=100 * (T26 - base[TL]) / required, lao=100 * like_lao / lao_borders, other_sg=100 * (o_ + SGX) / m_,
+                   other_cap_sg=editions["prog"]["other_cap"] + 100 * SGX / m_, y2040=100 * T26 / R2040),
+    share_old_only=100 * m1 / (T24 + old_export), share_new_only=100 * m1 / (T24 + new_export),
+    share_no_old=100 * m1 / (T26 - old_export), share_no_new=100 * m1 / (T26 - new_export), scale_fall=100 * (1 - T24 / T26))
 results = dict(
-    seasonal=seasonal, fit=fit, miss_range=miss_range, lao_dom=[lao_dom_ratio_low, lao_dom_ratio], 
+    editions=editions, miss_range=miss_range, lao_dom=[lao_dom_ratio_low, lao_dom_ratio], 
     base=B, half=B / 2, upgraded=share(upgraded), sg1000=share(sg1000), status2020=share(status2020),
     status2020_half=share(status2020) / 2, malaysia_exchange=share(exchange), tl_n1=tl_n1,
     malaysia_mw=[m_base, m_up, m_2020], exchange_mw=sum(exchange.values()),
@@ -780,6 +685,9 @@ def small(x, f="{:.2f}"):
     return "<0.01" if 0 < x < 0.005 else f.format(x)
 
 
+fmt0 = lambda v: f"{v:,.0f}" if v else "-"
+
+
 def table(name, spec, header, rows):
     esc = lambda c: str(c).replace("&", r"\&").replace("%", r"\%")
     body = [" & ".join(map(esc, r)) + r" \\" for r in rows]
@@ -796,15 +704,15 @@ table("table_totals.tex", "p{5.6cm}rp{3.6cm}p{3.2cm}r",
 p = {r["connection"]: r for r in projects}
 link_rows = []
 for name, arrangement, status, source in [
-        (SG, "Exchange", "Existing. Second 525: ongoing (2020 and 2024 tables), planned HVDC (2024 profile page), about 1,000 in total (EMA, Updates 2025)", "ACE 2021, 2024, 2025; EMA 2022"),
+        (SG, "Exchange", "Existing. Second 525: ongoing (2020 and 2024 tables), planned HVDC (2024 profile page), about 1,000 in total (EMA, Updates 2025)", "ACE 2021, 2024, 2025, 2026; EMA 2022"),
         (TH, "Exchange", "Existing: 300 HVDC (2002; converters expected to expire 2027) and 80 HVAC (1980)", "ACE 2021, 2024"),
-        ("Sarawak - West Kalimantan", "Labelled exchange", "Existing (2015; January 2016 in BIMP-EAGA 2026); described as export of up to 230", "ACE 2021, 2024")]:
+        ("Sarawak - West Kalimantan", "Labelled exchange", "Existing (2015 in ACE 2024; January 2016 in ACE 2026); described as export of up to 230", "ACE 2021, 2024, 2026")]:
     link_rows.append([name, f"{status2020[name]:,.0f}", f"{base[name]:,.0f}",
-                      f"{mw(p[name], 'ongoing_to_2024_mw_low'):,.0f}" if p[name]["ongoing_to_2024_mw_low"] else "-",
+                      f"{mw(p[name], 'ongoing_to_2024_mw_low'):,.0f}" if p[name]["ongoing_to_2024_mw_low"] else "-", f"{up26[name]:,.0f}",
                       arrangement, status, source])
-link_rows.append(["Total", f"{m_2020:,.0f}", f"{m_base:,.0f}", f"{m_up - m_base:,.0f}", "-", "-", "-"])
-table("table_links.tex", "p{2.4cm}p{1.3cm}p{1.3cm}p{1.3cm}p{1.75cm}p{4.3cm}p{1.8cm}",
-      ["Link", "2020 (AIMS III)", "2024 existing (ACE)", "2024 ongoing (ACE)", "Arrangement", "Status", "Source"],
+link_rows.append(["Total", f"{m_2020:,.0f}", f"{m_base:,.0f}", f"{m_up - m_base:,.0f}", f"{malaysia(up26):,.0f}", "-", "-", "-"])
+table("table_links.tex", "p{2.4cm}p{1.2cm}p{1.2cm}p{1.2cm}p{1.6cm}p{1.6cm}p{4.0cm}p{1.8cm}",
+      ["Link", "2020 (AIMS III)", "2024 existing (ACE)", "2024 ongoing (ACE)", "2026 (ACE, both documents)", "Arrangement", "Status", "Source"],
       link_rows)
 
 table("table_share_steps.tex", "p{5.6cm}p{2.4cm}p{2.4cm}p{3.0cm}",
@@ -850,16 +758,6 @@ Y = years
 dash = lambda v, fmt: "-" if v is None else format(v, fmt)
 LAO_BUY = {y["year"]: y["buy"] for y in years} | {"2025": t25["purchase", "Lao PDR"]}
 sg_ = lambda v: "-" if v is None else f"{v:+.0f}".replace("-", "$-$").replace("+0", "0").replace("+", "$+$")
-early3 = {y: {q: 1e5 * fit[y + q]["other"] / C18 for q in QS} for y in ("2017", "2018")} | {"2019": {q: 1e5 * fit["2019" + q]["other"] / C18 for q in ("Q1", "Q2")}} | {"2026": {q: 1e5 * fit["2026" + q]["other"] / egat["hydro"] for q in ("Q1", "Q2", "Q3")}}
-def prow(y):
-    ra = adj["main"]["ratio"].get(y, early3.get(y, {}))
-    ra = {**ra, "mam": ra.get("mam", MAM.get(y)), "year": ra.get("year", peakq[y]["year_pct"])}
-    return [y, *(dash(ra.get(k), ".0f") for k in (*QS, "mam", "year")), *(sg_(devs[k].get(y)) for k in ("Q2", "mam", "year")), *((f"{ck[y]['xay']:,.0f}", f"{ck[y]['nn2']:,.0f}", f"{ck[y]['inflow']:,.0f}") if y in ck else ("-",) * 3)]
-table("table_peakq.tex", "p{0.8cm}p{0.9cm}p{0.9cm}p{0.9cm}p{0.9cm}p{0.9cm}p{0.9cm}p{1.5cm}p{1.5cm}p{1.5cm}p{1.35cm}p{1.45cm}p{1.6cm}",
-      ["Year", "Ratio, Jan-Mar", "Ratio, Apr-Jun", "Ratio, Jul-Sep", "Ratio, Oct-Dec", "Ratio, Mar-May", "Ratio, year", "Deviation, Apr-Jun", "Deviation, Mar-May", "Deviation, year", "Xayaburi, Apr-Jun (GWh)", "Nam Ngum 2, Apr-Jun (GWh)", "Inflow to Nam Ngum 2, Apr-Jun (Mm3)"],
-      [prow(y) for y in peakq])
-table("table_season.tex", "p{1.6cm}rrrrrrr", ["Quarter", "Generation and imports (GW)", "Own renewables (GW)", "Other imports (GW)", "Hongsa (GW)", "Needed from other plants, before other imports (GW)", "Same, after (GW)", "Coal in imports (%)"],
-      [[k[:4] + " " + k[4:], *(f"{v[n]:.2f}" for n in ("total", "domestic", "other", "hongsa", "before", "after")), f"{v['coal_pct']:.0f}"] for k, v in fit.items()])
 table("table_egat.tex", "p{0.9cm}p{2.2cm}p{1.8cm}p{2.1cm}p{2.1cm}p{2.4cm}p{1.9cm}p{2.6cm}",
       ["Year", "Lao hydropower contracted, year end (MW)", "All imports (GWh)", "From Lao PDR (GWh)", "Hongsa net output (GWh)", "Imports other than coal, minimum (TWh)", "Same, share of imports (%)", "Same, relative to contracted hydropower capacity (%)"],
       [[a["year"], f"{a['hydro_mw']:,.0f}", f"{a['imports']:,.0f}", dash(LAO_BUY.get(a["year"]), ",.0f"),
@@ -934,52 +832,69 @@ table("table_national.tex", "p{3.0cm}p{2.2cm}p{2.2cm}p{3.4cm}p{3.4cm}",
 
 Q24 = [d for k, d in season.items() if k[:4] == "2024"]
 qr = lambda k: "Q1-Q4: " + ", ".join(f"{d[k]:.1f}" for d in Q24)
-table("table_template.tex", "p{1.6cm}p{0.95cm}p{1.65cm}p{1.45cm}p{1.2cm}p{1.6cm}p{0.95cm}p{1.45cm}p{1.35cm}p{1.65cm}p{1.2cm}",
-      ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year, and by quarter (TWh)", "Source, date"],
+table("table_template.tex", "p{1.5cm}p{1.15cm}p{1.6cm}p{1.65cm}p{1.2cm}p{1.45cm}p{0.95cm}p{1.35cm}p{1.35cm}p{1.6cm}p{1.2cm}",
+      ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year (TWh)", "Source, date"],
       [["Peninsular - Singapore", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "Total not published; 0.27 under LTMS-PIP phase 1, 2022-2024", "EMA 2022; ACE 2024, 2025; AIMS III 2021"],
        ["Thailand - Peninsular", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
-       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "Hydropower (BIMP-EAGA)", "230", "Contractual export ceiling", "Existing, 2015", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
+       ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "Hydropower (BIMP-EAGA)", "230", "Contractual export ceiling", "Existing, 2016", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
        ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "Not reported separately", "ACE 2024"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {years[-1]['hydro']:.1f}, 2024; {qr('other')}*", "EGAT 2025; Banpu Power 2026"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024; {qr('hongsa')}", "EGAT 2025; Banpu Power 2026"],
-       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", f"{base[LC]:,.0f}", "Maximum capacity", "Existing, 2019", "0.006 booked as imports, 2024", "ACE 2024; AIMS III 2021; EAC 2025"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {years[-1]['hydro']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
+       ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", "695 (300 in 2024)", "Transfer capacity", "Existing, 2019", "0.006 booked as imports, 2024", "ACE 2024, 2026; AIMS III 2021; EAC 2025"],
+       ["Lao PDR - Vietnam, seven lines", "Cross-border", "Generation-to-grid", "Purchase", "Into Vietnam", "Hydropower and wind", fmt0(editions["listed_line"]), f"Line capacity; stations have {editions['listed_plant']:,.0f}", "Existing, 2013-2025", "Not published", "ACE 2026; PECC2 2026"],
        ["Sarawak - Sabah", "Domestic", "Grid-to-grid", "Purchase", "Into Sabah", "System mix", "up to 50", "Not stated", "In use since Dec 2025", "Not yet published", "BIMP 2026"]])
 
-# ------------------------------------------------ Figure 1: import links relative to installed capacity
-nat_show = sorted([m for m in members if m["mw24"] or m["mw20"]], key=lambda m: max(m["ratio"], m["ratio20"]))
-fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.1), gridspec_kw=dict(width_ratios=(1, 1.5)))
-ax = axes[0]
-QN = ("Q1", "Q2", "Q3", "Q4")
-for n, color, label, dy in (("other", "#2a78d6", "Imports other than coal", 7), ("total", "#52514e", "Generation and imports", 7), ("domestic", "#1baf7a", "Thailand's own renewables", -12)):
-    v = [profile[n][q] for q in QN]
-    ax.plot(QN, v, color=color, linewidth=2, marker="o", markersize=4.5, label=label)
-    if n == "other":
-        for q, x_ in zip(QN, v):
-            ax.annotate(f"{x_:.0f}", (q, x_), xytext=(0, dy if q not in ("Q1", "Q2") else -13), textcoords="offset points", ha="center", fontsize=7.5, color="#1a1a1a")
-ax.set_title("(a) Average season, year = 100", fontsize=9, loc="left")
-ax.set_ylim(55, 185)
-ax.legend(fontsize=7.5, frameon=False, loc="upper left")
-ax = axes[1]
-for i_, (k, color, lab) in enumerate((("year", "#8a8880", "Whole year"), ("Q2", "#2a78d6", "April to June"), ("mam", "#86b6ef", "March to May"))):
-    v = [devs[k][y] for y in Y6]
-    bars = ax.bar([j + (i_ - 1) * 0.27 for j in range(6)], v, width=0.25, color=color, label=lab)
-    for b_, x_ in zip(bars, v):
-        ax.annotate(f"{x_:+.0f}".replace("+0", "0").replace("-0", "0").replace("-", "\u2212"), (b_.get_x() + b_.get_width() / 2, x_), xytext=(0, 3 if round(x_) >= 0 else -9.5), textcoords="offset points", ha="center", fontsize=7, color="#1a1a1a")
-ax.axhline(0, color="#52514e", linewidth=0.8)
-ax.set_xticks(range(6), Y6)
-ax.set_ylim(-38, 38)
-ax.legend(fontsize=7.5, frameon=False, loc="lower left", ncols=1)
-ax.set_title("(b) Ratio to capacity, deviation from the other years, %", fontsize=9, loc="left")
-for ax in axes:
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.tick_params(labelsize=8, length=0)
-    ax.grid(axis="y", color="#e5e5e5", linewidth=0.6)
-    ax.set_axisbelow(True)
+
+WHAT = {SG: "Same line (1985, replaced in 2020); the 1,000 MW of 2022 is not shown", TH: "Same lines", "Sarawak - West Kalimantan": "Same line",
+        TL: "955 MW of grid-to-grid lines plus the contracted capacity of export stations", LV: "Nine export lines, dated 2013 to 2026, listed for the first time",
+        VC: "Same line, dated 2009", LC: "Line of 2019 raised from 300 to 695; line of 2017 added", "Thailand - Cambodia": "Same line", "Lao PDR - Myanmar": "One line, dated 2022; end points differ"}
+table("table_editions.tex", "p{3.6cm}p{1.5cm}p{1.7cm}p{1.7cm}p{1.5cm}p{5.6cm}",
+      ["Link", "Project table, 2024", "Project profiles, 2026", "Updates 2026", "Change", "What the sources show"],
+      [[k, fmt0(base.get(k, 0)), fmt0(prof26[k]), fmt0(up26[k]), fmt0(up26[k] - base.get(k, 0)), WHAT[k]] for k in up26]
+      + [["Total", fmt0(T24), fmt0(P26), fmt0(T26), fmt0(RISE), "-"]])
+table("table_vietnam.tex", "p{3.2cm}p{1.0cm}p{1.5cm}p{4.6cm}p{1.6cm}p{2.6cm}",
+      ["Line (ACE)", "Year", "Line MW (ACE)", "Stations delivering there", "Station MW", "Status of stations, 2025"],
+      [[r["line"], r["commercial_operation"], fmt0(float(r["mw"])), pw[r["line"]]["plants"], fmt0(float(pw[r["line"]]["plant_mw"])), pw[r["line"]]["status"].capitalize()] for r in vnl]
+      + [["Total, nine lines", "-", fmt0(up26[LV]), "-", fmt0(sum(float(v["plant_mw"]) for v in pw.values())), "-"],
+         ["Seven lines with operating stations", "-", fmt0(editions["listed_line"]), "-", fmt0(editions["listed_plant"]), "Operating"]])
+table("table_effects.tex", "p{4.6cm}p{1.3cm}p{1.3cm}",
+      ["Choice", "Share (%)", "Change (points)"], [[n, f"{v:.1f}", "-" if n == "2024 table" else f"{v - B:+.1f}".replace("-", "$-$").replace("+", "$+$")] for n, v, k in effects])
+table("table_states.tex", "p{1.8cm}p{1.7cm}p{1.6cm}p{1.8cm}p{1.6cm}p{2.7cm}p{2.5cm}p{2.3cm}",
+      ["Member state", "MW, 2024 table", "Share (%)", "MW, Updates 2026", "Share (%)", "Share, 2026 without export lines on two borders (%)", "Import links / installed, 2024 table (%)", "Same, Updates 2026 (%)"],
+      [[r["state"], fmt0(r["mw24"]), f"{r['sh24']:.1f}", fmt0(r["mw26"]), f"{r['sh26']:.1f}", f"{r['like']:.1f}", f"{r['r24']:.1f}", f"{r['r26']:.1f}"] for r in state_rows])
+
+# Figure 1: from 2,870 to 13,144 MW, by what the sources show about each part
+COL = {"base": "#52514e", "old": "#2a78d6", "value": "#86b6ef", "open": "#c9c6bb", "new": "#1baf7a", "rest": "#e34948"}
+steps_ = [("Project table, 2024", T24, "base"), ("Thai border, export capacity\nalready reported in 2024", GEN24, "old"), ("Vietnam lines\ndated 2013 to 2023", parts[1][1], "old"),
+          ("Lao PDR-Cambodia line\ndated 2017", pv, "old"), ("New values for lines\ndated 2009 and 2019", parts[3][1], "value"),
+          ("Vietnam lines dated 2024", parts[4][1], "open"), ("Vietnam lines dated\n2025 and 2026", parts[5][1], "new"), ("Updates 2026", T26, "base")]
+fig, ax = plt.subplots(figsize=(7.2, 3.3))
+run = 0.0
+for i, (n, v, c) in enumerate(steps_):
+    y_ = len(steps_) - 1 - i
+    left = 0 if c == "base" else run
+    ax.barh(y_, v, left=left, height=0.62, color=COL[c])
+    ax.text(left + v + 120, y_, f"{v:,.0f}" if c == "base" else f"+{v:,.0f}", va="center", fontsize=8, color="#1a1a1a")
+    run = v if c == "base" else run + v
+ax.set_yticks(range(len(steps_)), [s[0] for s in steps_][::-1], fontsize=7.5)
+ax.set_xlim(0, 14900)
+ax.set_xlabel("MW", fontsize=8)
+from matplotlib.patches import Patch
+ax.legend(handles=[Patch(color=COL["old"], label="Existed before the 2024 table"), Patch(color=COL["value"], label="Same lines, new value"),
+                   Patch(color=COL["open"], label="Before or after the table: not known"), Patch(color=COL["new"], label="Dated after the 2024 table")],
+          fontsize=7.5, frameon=False, loc="center left", bbox_to_anchor=(0.01, 0.46))
+ax.spines[["top", "right"]].set_visible(False)
+ax.tick_params(axis="x", labelsize=8)
+ax.tick_params(axis="y", length=0)
+ax.grid(axis="x", color="#e5e5e5", linewidth=0.6)
+ax.set_axisbelow(True)
 fig.tight_layout()
-fig.savefig(FIG / "fig_season.pdf", bbox_inches="tight")
-fig.savefig(FIG / "fig_season.png", dpi=400, bbox_inches="tight")
+fig.savefig(FIG / "fig_jump.pdf", bbox_inches="tight")
+fig.savefig(FIG / "fig_jump.png", dpi=400, bbox_inches="tight")
 plt.close(fig)
 
+# ------------------------------------------------ national ratios, for the repository
+nat_show = sorted([m for m in members if m["mw24"] or m["mw20"]], key=lambda m: max(m["ratio"], m["ratio20"]))
 fig, ax = plt.subplots(figsize=(6.3, 3.4))
 for k, offset, color, label in (("ratio", 0.2, "#2166ac", "2024 grid-to-grid import links"),
                                 ("ratio20", -0.2, "#b2182b", "2020 status table as published, either direction")):

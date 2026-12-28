@@ -1,8 +1,8 @@
 # Capacity definitions in the ASEAN Power Grid: data and code
 
-Source tables and the script that produces every table, figure and headline number of a study of how
-published ASEAN Power Grid interconnection capacity mixes line categories, which links of the 2025
-renewable energy scenario are missing, and what fuel and season Thailand's purchases from Lao PDR have.
+Source tables and the script that produces every table, figure and headline number of a study of the rise in
+reported grid-to-grid capacity of the ASEAN Power Grid from 2,870 MW (2024 table) to 13,144 MW (2026 table): how
+much of it already existed, what it does to Malaysia's share, and which line category describes recorded trade.
 
 ## Run
 
@@ -21,6 +21,9 @@ redistributed here.
 | File | Content | Source |
 |---|---|---|
 | `apg_aims3_projects.csv` | Project table (MW) | [ACE/HAPUA, APG Interconnections Project Profiles, data as of 26 Sep 2024](https://aseanenergy.org/publications/asean-power-grid-interconnections-project-profiles), Table 1 |
+| `ace_updates_2026_existing.csv` | Existing grid-to-grid table published on 23 December 2026 | [ACE, APG Updates 2026](https://aseanenergy.org), PDF p. 22 |
+| `ace_profiles_2026_lines.csv` | Existing cross-border lines: capacity, agreement, year | ACE, APG Interconnections Project Profiles Update 2026 (published 23 December 2026), printed pages |
+| `vietnam_lines_plants.csv` | Export plants behind seven Lao PDR-Vietnam lines | Power Engineering Consulting JSC 2 (as below), matched to ACE's line names |
 | `link_arrangements.csv` | Energy exchange or power purchase, existing links | Same, project profile pages (PDF page numbers in file) |
 | `link_dates_2024.csv` | Commercial operation years of the lines that differ between the 2020 and 2024 tables | Same, project profile pages |
 | `transitionzero_2024_existing.csv` | Existing capacity by interconnector | [TransitionZero, From Vision to Voltage (2024)](https://blog.transitionzero.org/hubfs/Analysis/TZ-APG%20-%20From%20Vision%20to%20Voltage%20-%20Report.pdf), p. 12 |
@@ -29,7 +32,6 @@ redistributed here.
 | `aims3_2020_existing.csv` | Official status, September 2020 | [ACE, AIMS III Phase 1 and 2 Summary Report](https://aseanenergy.org/publications/asean-interconnection-masterplan-study-aims-iii-report), Table 3-16, p. 73 |
 | `aims3_2040_re_target.csv` | ASEAN RE target scenario, 2040 | Same table |
 | `aims3_2025_re_target.csv` | ASEAN RE target scenario, 2025, by link | Same table |
-| `aims3_peak_load.csv` | Rounded peak load of six member states | AIMS III Phase 1 and 2 Summary Report, pp. 58-61 |
 | `malaysia_grids_official.csv` | Malaysia's three grids: capacity (31 Dec 2021), self-generation capacity and maximum demand (2022) | Source: Energy Commission, [Malaysia Energy Statistics Handbook 2023](https://www.st.gov.my/sites/default/files/2026-02/Malaysia_Energy_Statistics_Handbook_2023.pdf) |
 | `aesy2026_capacity_2024.csv` | Total and renewable capacity of ten states, 2024 | ACE, ASEAN Energy Statistical Yearbook 2026, Tables 5.4 and 6.10 |
 | `cambodia_accounts.csv` | Cambodia's hydropower, imports and generation, 2023-2024 | Electricity Authority of Cambodia, Salient Features until December 2024; Ember; ACE yearbook Table 5.7 |
@@ -43,18 +45,16 @@ redistributed here.
 | `egat_trade_2025.csv` | EGAT purchases and sales by country, 2025 | EGAT, [Annual Report 2025](https://www.egat.co.th/home/en/wp-content/uploads/2026/06/EGAT_AR_EN_2025_260624.pdf), pp. 133-134 |
 | `hongsa_generation.csv`, `hongsa_quarterly.csv` | Net generation of the Hongsa coal plant, by year 2018-2025 and by quarter from 2017 to 3Q 2026 | Banpu Power and Banpu factsheets; the issue used is named in each row ([factsheet page](https://www.banpupower.com/investor-relations/investor-starter-kit/factsheet/)) |
 | `thailand_imports_2018_2025.csv`, `thailand_monthly_2017_2026.csv` | Thailand's import capacity and imports by year; imports and generation by month | EPPO electricity statistics, Tables 5.1-1Y, 5.2-1Y and 5.2-2 |
-| `thailand_gas_monthly_2017_2025.csv` | Thailand's gas-fired generation by month | EPPO electricity statistics |
 | `thailand_lao_lines.csv` | Seven grid-to-grid lines between Thailand and Lao PDR, capacity and start year | ACE/HAPUA project profiles 2024 |
-| `ck_power_second_quarter.csv` | Second-quarter sales and inflow of Xayaburi and Nam Ngum 2, 2020-2025 | CK Power, Management Discussion and Analysis, second quarters (Internet Archive copies) |
-| `era5_rainfall_lao.csv` | Monthly rainfall, mean of eight points in Lao PDR, 1991 to June 2026. The correlations with it change with the period chosen and are not used in the paper | ERA5 reanalysis through the Open-Meteo archive interface |
 | `link_use.csv` | Recorded trade on other grid-to-grid links | Energy Commission handbook, p. 81; Electricity Authority of Cambodia, Salient Features until December 2024 |
 
 Tables that the paper mentions but does not print are in `04-analysis/output/`: `table_bridge.tex` (from the 2020
 total to the 2025 total), `table_progress_full.tex` and `table_coverage.tex` (progress, all cases and by state),
 `table_reconcile.tex` (column sums of the 2024 table), `table_sensitivity.tex` and `table_national_full.tex`
 (national ratios), `table_trade.tex` and `table_use.tex` (trade by state and by link), `table_matrix.tex` and
-`table_share_steps.tex` (Malaysia's regional share). `figures/fig_season.pdf` is Figure 1 of the paper, and `table_peakq.tex` its table of
-quarterly ratios. The remaining numbers are in `results.json`.
+`table_share_steps.tex` (Malaysia's regional share). `figures/fig_jump.pdf` is Figure 1 of the paper.
+`table_literature.tex` (what five other sources say about existing capacity) is transcribed by hand and is not produced
+by the script. The remaining numbers are in `results.json`.
 
 ## Licence
 
