@@ -627,6 +627,14 @@ editions.update(
                    other_cap_sg=editions["prog"]["other_cap"] + 100 * SGX / m_, y2040=100 * T26 / R2040),
     share_old_only=100 * m1 / (T24 + old_export), share_new_only=100 * m1 / (T24 + new_export),
     share_no_old=100 * m1 / (T26 - old_export), share_no_new=100 * m1 / (T26 - new_export), scale_fall=100 * (1 - T24 / T26))
+# --- the masterplan's Base Case for 2025 (national plans) on the 2026 table
+out26 = {k: v for k, v in up26.items() if k not in (TL, LV)}
+pc = {NAMES[k]: v for k, v in pdp.items() if k not in INTERNAL and k not in ("9", "10")}
+cap = lambda d: sum(min(v, pc.get(k, 0)) for k, v in d.items())
+assert pdp["9"] == mw(next(r for r in cross if r["no"] == "9"), "mw") == status2020[TL] and pdp["10"] == status2020[LV]
+editions["base25"] = dict(req=pdp_req, pct=100 * sum(out26.values()) / pdp_req, pct_sg=100 * (sum(out26.values()) + SGX) / pdp_req,
+                          cap=100 * cap(out26) / pdp_req, cap_sg=100 * cap({**out26, SG: out26[SG] + SGX}) / pdp_req)
+editions["sep26"] = ceiling["2026SEP"]
 results = dict(
     editions=editions, miss_range=miss_range, lao_dom=[lao_dom_ratio_low, lao_dom_ratio], 
     base=B, half=B / 2, upgraded=share(upgraded), sg1000=share(sg1000), status2020=share(status2020),
@@ -835,10 +843,10 @@ qr = lambda k: "Q1-Q4: " + ", ".join(f"{d[k]:.1f}" for d in Q24)
 table("table_template.tex", "p{1.5cm}p{1.15cm}p{1.6cm}p{1.65cm}p{1.2cm}p{1.45cm}p{0.95cm}p{1.35cm}p{1.35cm}p{1.6cm}p{1.2cm}",
       ["Link", "Scope", "Category", "Arrangement", "Direction", "Fuel", "MW", "Rating basis", "Status", "Energy in the year (TWh)", "Source, date"],
       [["Peninsular - Singapore", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "about 1,000", "Not stated; N-1 doubt at 1,050", "Upgraded Aug 2022", "Total not published; 0.27 under LTMS-PIP phase 1, 2022-2024", "EMA 2022; ACE 2024, 2025; AIMS III 2021"],
-       ["Thailand - Peninsular", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
+       ["Thailand - Peninsular", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", "300 HVDC; 80 HVAC", "Line capacity", "Existing, 2002 and 1980; HVDC expiry 2027", f"{egat['my_flow'] / 1000:.2f}, both ways, 2024", "ACE 2024; EGAT 2025"],
        ["Sarawak - West Kalimantan", "Cross-border", "Grid-to-grid", "Exchange", "Export from Sarawak described", "Hydropower (BIMP-EAGA)", "230", "Contractual export ceiling", "Existing, 2016", "0.82 exported, 2022", "ACE 2024; ST 2025; BIMP 2026"],
-       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Not stated", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "Not reported separately", "ACE 2024"],
-       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {years[-1]['hydro']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
+       ["Thailand - Lao PDR", "Cross-border", "Grid-to-grid", "Exchange", "Both ways", "System mix", f"{base[TL]:,.0f}", "Line capacity; N-1 is 700", "Existing, 1968-2020", "Not reported separately", "ACE 2024, 2026"],
+       ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Hydropower", f"{hydro:,.0f}", "Contracted capacity", "8 plants, existing", f"Not separable by line; border total at least {int(years[-1]['hydro'] * 10) / 10:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
        ["Thailand - Lao PDR", "Cross-border", "Generation-to-grid", "Purchase", "Into Thailand", "Coal", f"{coal:,.0f}", "Contracted capacity", "1 plant, existing", f"At most {years[-1]['hongsa']:.1f}, 2024", "EGAT 2025; Banpu Power 2026"],
        ["Lao PDR - Cambodia", "Cross-border", "Grid-to-grid; differs in AIMS III", "Purchase", "Into Cambodia", "System mix or hydropower; disputed", "695 (300 in 2024)", "Transfer capacity", "Existing, 2019", "0.006 booked as imports, 2024", "ACE 2024, 2026; AIMS III 2021; EAC 2025"],
        ["Lao PDR - Vietnam, seven lines", "Cross-border", "Generation-to-grid", "Purchase", "Into Vietnam", "Hydropower and wind", fmt0(editions["listed_line"]), f"Line capacity; stations have {editions['listed_plant']:,.0f}", "Existing, 2013-2025", "Not published", "ACE 2026; PECC2 2026"],
@@ -847,7 +855,7 @@ table("table_template.tex", "p{1.5cm}p{1.15cm}p{1.6cm}p{1.65cm}p{1.2cm}p{1.45cm}
 
 WHAT = {SG: "Same line (1985, replaced in 2020); the 1,000 MW of 2022 is not shown", TH: "Same lines", "Sarawak - West Kalimantan": "Same line",
         TL: "955 MW of grid-to-grid lines plus the contracted capacity of export stations", LV: "Nine export lines, dated 2013 to 2026, listed for the first time",
-        VC: "Same line, dated 2009", LC: "Line of 2019 raised from 300 to 695; line of 2017 added", "Thailand - Cambodia": "Same line", "Lao PDR - Myanmar": "One line, dated 2022; end points differ"}
+        VC: "Same line, dated 2009", LC: "Line of 2019 raised from 300 to 695; line dated 2017 added, planned in 2024", "Thailand - Cambodia": "Same line", "Lao PDR - Myanmar": "One line, dated 2022; end points differ"}
 table("table_editions.tex", "p{3.6cm}p{1.5cm}p{1.7cm}p{1.7cm}p{1.5cm}p{5.6cm}",
       ["Link", "Project table, 2024", "Project profiles, 2026", "Updates 2026", "Change", "What the sources show"],
       [[k, fmt0(base.get(k, 0)), fmt0(prof26[k]), fmt0(up26[k]), fmt0(up26[k] - base.get(k, 0)), WHAT[k]] for k in up26]
